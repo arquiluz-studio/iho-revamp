@@ -1,8 +1,10 @@
 import { MediaImage } from '@/components/ui/MediaImage'
 import { RichText } from '@/components/ui/Section'
+import type { SolutionFollow } from '@/lib/content/solution-social'
 import type { ImageVM, NavLink } from '@/lib/types/site'
 import { HeroCtas } from './HeroCtas'
 import { Chips } from './pages/PageParts'
+import { SocialFollow } from './SocialFollow'
 
 type Shot = { title: string; text: string; image: ImageVM | null }
 
@@ -24,6 +26,7 @@ export type ArchitecturalStory = {
   quote: { text: string; attribution: string } | null
   brands: { eyebrow: string; items: { name: string; href: string; image: ImageVM | null }[] } | null
   gallery: { eyebrow: string; items: { href: string; caption: string; text: string; image: ImageVM | null }[] }
+  social: SolutionFollow | null
   close: { eyebrow: string; title: string; body: string[]; cta: string } | null
 }
 
@@ -200,6 +203,8 @@ export function ArchitecturalView({ story }: { story: ArchitecturalStory }) {
           </div>
         </section>
       )}
+
+      {story.social && <SocialFollow follow={story.social} />}
 
       {story.close && (
         <section className="iho-story-close">

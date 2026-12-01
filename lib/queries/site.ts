@@ -92,6 +92,28 @@ export function getOffices() {
   )
 }
 
+/** The account a country chose for one solution page, including accounts kept out of the footer. */
+export function getSolutionAccount(code: string, lineId: string) {
+  return cachedQuery(['solution-social', code, lineId], [cacheTags.country(code, 'socials'), cacheTags.taxonomies], async ({ db }) => {
+    const row = maybe(
+      await db
+        .from('solution_socials')
+        .select('account:social_accounts!solution_socials_social_account_id_fkey(platform, handle, url)')
+        .eq('country_code', code)
+        .eq('business_line_id', lineId)
+        .maybeSingle(),
+      'solution_socials',
+    )
+    const linked = Array.isArray(row?.account) ? row.account[0] : row?.account
+    if (!linked || typeof linked !== 'object' || !('url' in linked) || typeof linked.url !== 'string') return null
+    return {
+      platform: typeof linked.platform === 'string' ? linked.platform : '',
+      handle: typeof linked.handle === 'string' ? linked.handle : null,
+      url: linked.url,
+    }
+  })
+}
+
 export function getSocialAccounts(code: string) {
   return cachedQuery(['socials', code], [cacheTags.country(code, 'socials')], async ({ db }) =>
     must(
@@ -99,6 +121,23 @@ export function getSocialAccounts(code: string) {
       'social_accounts',
     ),
   )
+}
+
+/** Every account a country shows somewhere on the site: the footer ones plus the ones a solution page links to. */
+export function getSocialChannels(code: string) {
+  return cachedQuery(['social-channels', code], [cacheTags.country(code, 'socials'), cacheTags.taxonomies], async ({ db }) => {
+    const rows = must(
+      await db
+        .from('social_accounts')
+        .select('id, platform, handle, url, is_active, links:solution_socials(business_line_id)')
+        .eq('country_code', code)
+        .order('sort'),
+      'social_accounts',
+    )
+    return rows
+      .filter(row => row.is_active || row.links.length > 0)
+      .map(({ id, platform, handle, url }) => ({ id, platform, handle, url }))
+  })
 }
 
 export function getTeam(code: string) {

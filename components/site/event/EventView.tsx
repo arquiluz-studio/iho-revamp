@@ -28,7 +28,8 @@ export function EventView({ event, chrome, contactHref, privacyHref, register }:
       <EventBrands brands={event.brands} />
       <EventDesigners designers={event.designers} />
       <EventProducts products={event.products} />
-      {event.isPast ? <EventGallery images={event.gallery} past /> : <EventPreviousEditions editions={event.previousEditions} />}
+      {event.isPast && <EventGallery images={event.gallery} past />}
+      <EventPreviousEditions editions={event.previousEditions} />
       <EventCta href={contactHref} />
       {event.jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(event.jsonLd).replace(/</g, '\\u003c') }} />}
       {chrome.footer}

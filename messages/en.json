@@ -111,6 +111,11 @@
     "contact": "Contact",
     "countries": "Countries"
   },
+  "social": {
+    "title": "Social media",
+    "open": "See our social media",
+    "close": "Close social media"
+  },
   "event": {
     "notFound": "Event not found.",
     "online": "Online",
@@ -156,6 +161,7 @@
     "designers": { "label": "— DESIGNERS" },
     "products": { "label": "— EVENT CATALOG", "title": "Products on\ndisplay.", "count": "{count} PIECES", "quote": "Request a quote" },
     "gallery": { "label": "— GALLERY", "title": "Previous\neditions.", "pastTitle": "How it\nwent.", "item": "Gallery {n}", "previous": "Previous", "next": "Next", "close": "Close", "download": "Download high resolution" },
+    "previous": { "label": "— PREVIOUS EVENTS", "title": "Previous\nevents." },
     "cta": { "title": "Interested in a piece\nfor your project?", "button": "Talk to a specialist" }
   },
   "pages": {

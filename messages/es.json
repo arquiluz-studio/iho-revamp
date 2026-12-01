@@ -111,6 +111,11 @@
     "contact": "Contacto",
     "countries": "Países"
   },
+  "social": {
+    "title": "Redes sociales",
+    "open": "Ver nuestras redes sociales",
+    "close": "Cerrar redes sociales"
+  },
   "event": {
     "notFound": "Evento no encontrado.",
     "online": "En línea",
@@ -156,6 +161,7 @@
     "designers": { "label": "— DISEÑADORES" },
     "products": { "label": "— CATÁLOGO DEL EVENTO", "title": "Productos en\nexhibición.", "count": "{count} PIEZAS", "quote": "Cotizar" },
     "gallery": { "label": "— GALERÍA", "title": "Ediciones\nanteriores.", "pastTitle": "Así se\nvivió.", "item": "Galería {n}", "previous": "Anterior", "next": "Siguiente", "close": "Cerrar", "download": "Descargar alta resolución" },
+    "previous": { "label": "— EVENTOS ANTERIORES", "title": "Eventos\nanteriores." },
     "cta": { "title": "¿Te interesa alguna pieza\npara tu proyecto?", "button": "Hablar con un especialista" }
   },
   "pages": {

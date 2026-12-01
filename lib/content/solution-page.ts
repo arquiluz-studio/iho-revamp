@@ -19,6 +19,7 @@ export type SolutionPageContent = {
   quote: { text: Copy; attribution: Copy }
   brands: { eyebrow: Copy; items: SolutionLogo[] }
   gallery: { eyebrow: Copy; items: SolutionShot[] }
+  social: { background: string; body: Copy; themes: Copy; signature: Copy }
   close: { eyebrow: Copy; title: Copy; body: Copy; ctaLabel: Copy }
 }
 
@@ -35,6 +36,7 @@ export const emptySolutionPage = (): SolutionPageContent => ({
   quote: { text: { ...EMPTY_COPY }, attribution: { ...EMPTY_COPY } },
   brands: { eyebrow: { ...EMPTY_COPY }, items: [] },
   gallery: { eyebrow: { ...EMPTY_COPY }, items: [] },
+  social: { background: '', body: { ...EMPTY_COPY }, themes: { ...EMPTY_COPY }, signature: { ...EMPTY_COPY } },
   close: { eyebrow: { ...EMPTY_COPY }, title: { ...EMPTY_COPY }, body: { ...EMPTY_COPY }, ctaLabel: { ...EMPTY_COPY } },
 })
 
@@ -66,6 +68,10 @@ function asCopy(value: unknown): Copy {
 
 function asId(value: unknown): string | null {
   return typeof value === 'string' && value ? value : null
+}
+
+function asColor(value: unknown): string {
+  return typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value) ? value : ''
 }
 
 function asCards(value: unknown): SolutionCard[] {
@@ -127,6 +133,7 @@ export function parseSolutionPage(value: unknown): SolutionPageContent {
   const quote = (row.quote ?? {}) as Partial<SolutionPageContent['quote']>
   const brands = (row.brands ?? {}) as Partial<SolutionPageContent['brands']>
   const gallery = (row.gallery ?? {}) as Partial<SolutionPageContent['gallery']>
+  const social = (row.social ?? {}) as Partial<SolutionPageContent['social']>
   const close = (row.close ?? {}) as Partial<SolutionPageContent['close']>
   return {
     hero: { eyebrow: asCopy(hero.eyebrow), intro: asCopy(hero.intro), ctaLabel: asCopy(hero.ctaLabel) },
@@ -145,6 +152,7 @@ export function parseSolutionPage(value: unknown): SolutionPageContent {
     quote: { text: asCopy(quote.text), attribution: asCopy(quote.attribution) },
     brands: { eyebrow: asCopy(brands.eyebrow), items: asLogos(brands.items) },
     gallery: { eyebrow: asCopy(gallery.eyebrow), items: asShots(gallery.items) },
+    social: { background: asColor(social.background), body: asCopy(social.body), themes: asCopy(social.themes), signature: asCopy(social.signature) },
     close: { eyebrow: asCopy(close.eyebrow), title: asCopy(close.title), body: asCopy(close.body), ctaLabel: asCopy(close.ctaLabel) },
   }
 }

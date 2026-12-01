@@ -1,7 +1,7 @@
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
 import { countryOrigin, sortByCountry, type AppLocale, type CountryCode } from '@/config/countries'
-import { dayOfMonth, isPastDate, longDate, shortMonth, timeOfDay, timeRange, type Locale } from '@/lib/dates'
+import { dayOfMonth, isPastDate, longDate, shortMonth, timeOfDay, timeRange, yearOf, type Locale } from '@/lib/dates'
 import { plainTitle } from '@/lib/events/ics'
 import { projectCity } from '@/lib/geo/latam-projection'
 import { localSlug, paragraphs, t } from '@/lib/i18n-fields'
@@ -391,17 +391,17 @@ export async function getEventDetailVM(country: CountryCode, locale: AppLocale, 
   const venueParts = event.is_online ? [labels.online, event.venue_name] : [event.venue_name, event.address]
   const place = event.is_online ? labels.online.toUpperCase() : `${(event.city ?? '').toUpperCase() || countryName.toUpperCase()}, ${countryName.toUpperCase()}`
   const gallery = event.gallery.flatMap(g => (g.media ? [playbackOf(g.media, locale, base.title, 'lg')] : []))
-  const previousEditions = base.isPast
-    ? []
-    : event.previousEditions.map(previous => {
-        const title = t(previous, 'title', locale)
-        return {
-          href: paths.event(localSlug(previous, locale)),
-          title,
-          image: imageOf(previous.cover, locale, title, legacyMedia.eventCover(previous.slug), 'md'),
-          meta: `${dayOfMonth(previous.starts_at, previous.timezone)} ${shortMonth(previous.starts_at, previous.timezone, locale as Locale)}`,
-        }
-      })
+  const previousEditions = event.previousEditions
+    .filter(previous => new Date(previous.starts_at) < new Date(event.starts_at))
+    .map(previous => {
+      const title = t(previous, 'title', locale)
+      return {
+        href: paths.event(localSlug(previous, locale)),
+        title,
+        image: imageOf(previous.cover, locale, title, legacyMedia.eventCover(previous.slug), 'md'),
+        meta: `${dayOfMonth(previous.starts_at, previous.timezone)} ${shortMonth(previous.starts_at, previous.timezone, locale as Locale)} ${yearOf(previous.starts_at, previous.timezone)}`,
+      }
+    })
   const enabled = event.registration_enabled && event.access_type !== 'invite_only'
   const closed = new Date(event.registration_closes_at ?? event.starts_at) < new Date()
   const url = String(buildAlternates({ href: { pathname: '/events/[slug]', params: { slug: localSlug(event, locale) } }, country, locale, availableIn: [country] }).canonical)

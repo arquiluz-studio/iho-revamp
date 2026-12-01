@@ -75,6 +75,12 @@ export async function saveResource(
     }
     savedId = id
   } else {
+    if ((config.table === 'business_lines' || config.table === 'sectors') && (row.sort === undefined || row.sort === null)) {
+      const latest = await untypedFrom(supabase, config.table).select('sort').order('sort', { ascending: false }).limit(1).maybeSingle()
+      if (latest.error) return dbError(latest.error)
+      const current = (latest.data as { sort?: number } | null)?.sort
+      row.sort = (typeof current === 'number' ? current : 0) + 1
+    }
     const { data, error } = await table.insert(row as never).select(config.pk).single()
     if (error) return dbError(error)
     savedId = String((data as unknown as Record<string, unknown>)[config.pk])

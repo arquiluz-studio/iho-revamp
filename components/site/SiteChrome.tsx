@@ -2,13 +2,15 @@ import 'server-only'
 import { getTranslations } from 'next-intl/server'
 import { COUNTRIES, COUNTRY_CODES, countryOrigin, type AppLocale, type CountryCode } from '@/config/countries'
 import type { SitePaths } from '@/lib/content/paths'
+import { displayHandle } from '@/lib/content/solution-social'
 import { localSlug, t } from '@/lib/i18n-fields'
-import { getBusinessLines, getSectors, getSocialAccounts } from '@/lib/queries/site'
+import { getBusinessLines, getSectors, getSocialAccounts, getSocialChannels } from '@/lib/queries/site'
 import type { NavLink } from '@/lib/types/site'
 import { Footer } from './Footer'
 import { Header } from './Header'
 import type { SiteChrome } from './HomeView'
 import { SiteTools, type LocaleHrefs } from './SiteTools'
+import { SocialFab } from './SocialFab'
 
 const PLATFORM_LABELS: Record<string, string> = {
   instagram: 'Instagram',
@@ -43,8 +45,9 @@ export async function siteChrome({ country, locale, paths, threshold, contactHre
   /** Language switcher targets when the page slug differs per locale. */
   localeHrefs?: LocaleHrefs
 }): Promise<SiteChrome> {
-  const [socials, tn, lines, sectors] = await Promise.all([
+  const [socials, channels, tn, lines, sectors] = await Promise.all([
     getSocialAccounts(country),
+    getSocialChannels(country),
     getTranslations({ locale, namespace: 'nav' }),
     getBusinessLines(),
     getSectors(),
@@ -77,17 +80,28 @@ export async function siteChrome({ country, locale, paths, threshold, contactHre
   return {
     header: <Header logoHref={paths.home} threshold={threshold} links={links} cta={cta} tools={<SiteTools country={country} localeHrefs={localeHrefs} />} />,
     footer: (
-      <Footer
-        homeHref={paths.home}
-        contactHref={contactHref ?? paths.homeSection('contacto')}
-        privacyHref={paths.privacy}
-        socials={socials.map(s => ({ platform: s.platform, url: s.url, label: PLATFORM_LABELS[s.platform] ?? s.platform }))}
-        countries={COUNTRY_CODES.map(code => ({
-          href: `${countryOrigin(code)}/`,
-          label: COUNTRIES[code].name[locale],
-          current: code === country,
-        }))}
-      />
+      <>
+        <Footer
+          homeHref={paths.home}
+          contactHref={contactHref ?? paths.homeSection('contacto')}
+          privacyHref={paths.privacy}
+          socials={socials.map(s => ({ platform: s.platform, url: s.url, label: PLATFORM_LABELS[s.platform] ?? s.platform }))}
+          countries={COUNTRY_CODES.map(code => ({
+            href: `${countryOrigin(code)}/`,
+            label: COUNTRIES[code].name[locale],
+            current: code === country,
+          }))}
+        />
+        {/* Fixed to the viewport; it rides with the footer so every page that renders the chrome gets it. */}
+        <SocialFab
+          channels={channels.map(s => ({
+            platform: s.platform,
+            url: s.url,
+            label: PLATFORM_LABELS[s.platform] ?? s.platform,
+            handle: s.handle?.trim() ? displayHandle(s.handle, s.platform) : null,
+          }))}
+        />
+      </>
     ),
   }
 }

@@ -1,6 +1,8 @@
 import { MediaImage } from '@/components/ui/MediaImage'
 import { RichText } from '@/components/ui/Section'
+import type { SolutionFollow } from '@/lib/content/solution-social'
 import { HeroCtas } from './HeroCtas'
+import { SocialFollow } from './SocialFollow'
 import type { ImageVM } from '@/lib/types/site'
 
 export type SolutionInclude = { title: string; text: string; image: ImageVM | null }
@@ -51,6 +53,7 @@ export function SolutionView({
   allProjectsLabel,
   closeTitle,
   closeBody,
+  social = null,
 }: {
   name: string
   description: string[]
@@ -72,6 +75,7 @@ export function SolutionView({
   allProjectsLabel: string
   closeTitle: string
   closeBody: string
+  social?: SolutionFollow | null
 }) {
   const quote = [{ href: quoteHref, label: quoteLabel, style: 'red' as const, newWindow: false }]
 
@@ -152,6 +156,8 @@ export function SolutionView({
           </div>
         </section>
       )}
+
+      {social && <SocialFollow follow={social} />}
 
       <section className="iho-solution-close">
         <div>

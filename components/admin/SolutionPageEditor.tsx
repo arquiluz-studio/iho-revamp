@@ -4,7 +4,10 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition, type ReactNode } from 'react'
 import { getMediaByIds } from '@/app/admin/actions/media'
 import { saveSolutionPage } from '@/app/admin/actions/solution-page'
+import { saveSolutionSocials } from '@/app/admin/actions/solution-socials'
 import type { AdminMedia } from '@/lib/admin/media'
+import type { CountrySocialPick } from '@/lib/admin/solution-social-types'
+import { solutionSocialColor } from '@/lib/content/solution-social'
 import {
   emptyCard,
   emptyStep,
@@ -15,23 +18,33 @@ import { Button, Card, CardHeader, Input, Notice, Textarea } from './ui'
 import { MediaThumb, UploadButton } from './MediaUpload'
 
 const LIMITS = { cards: 8, steps: 8 }
+const SELECT =
+  'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 shadow-xs focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500'
 
 /** Text and photos of the solution layout, in the same order as the public page. */
 export function SolutionPageEditor({
   id,
   lineName,
+  slug,
   content: initial,
+  countries: initialCountries,
   media,
   canEdit,
 }: {
   id: string
   lineName: string
+  slug: string
   content: SolutionPageContent
+  countries: CountrySocialPick[]
   media: AdminMedia[]
   canEdit: boolean
 }) {
   const router = useRouter()
-  const [content, setContent] = useState(initial)
+  const [content, setContent] = useState({
+    ...initial,
+    social: { ...initial.social, background: solutionSocialColor(slug, initial.social.background) },
+  })
+  const [countries, setCountries] = useState(initialCountries)
   const [library, setLibrary] = useState(() => new Map(media.map(item => [item.id, item])))
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState<{ tone: 'green' | 'red'; text: string } | null>(null)
@@ -52,14 +65,22 @@ export function SolutionPageEditor({
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveSolutionPage(id, {
+      const page = await saveSolutionPage(id, {
         ...content,
+        social: { ...content.social, background: solutionSocialColor(slug, content.social.background) },
         categories: [],
         brands: { eyebrow: content.brands.eyebrow, items: [] },
         gallery: { eyebrow: content.gallery.eyebrow, items: [] },
       })
-      setMessage(result.ok ? { tone: 'green', text: 'Cambios guardados.' } : { tone: 'red', text: result.error })
-      if (result.ok) {
+      if (!page.ok) {
+        setMessage({ tone: 'red', text: page.error })
+        return
+      }
+      const socials = await saveSolutionSocials(
+        countries.map(country => ({ countryCode: country.code, businessLineId: id, accountId: country.accountId })),
+      )
+      setMessage(socials.ok ? { tone: 'green', text: 'Cambios guardados.' } : { tone: 'red', text: socials.error })
+      if (socials.ok) {
         setDirty(false)
         router.refresh()
       }
@@ -213,6 +234,80 @@ export function SolutionPageEditor({
               Se muestran las marcas marcadas en el home que tienen la solución {lineName}. El orden es el de esa lista, y cada logo abre su ficha.{' '}
               <a className="text-zinc-900 underline" href="/admin/country-brands">Ir a marcas del país</a>
             </p>
+          </Section>
+
+          <Section title="Síguenos en redes" help="El título y el botón salen de la red que elige cada país. Un país en “No mostrar” no publica esta franja.">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-800">
+              Color de fondo
+              <span className="flex items-center gap-3">
+                <input
+                  type="color"
+                  className="h-9 w-12 cursor-pointer rounded-md border border-zinc-300 bg-white p-1 disabled:cursor-not-allowed"
+                  disabled={!canEdit || pending}
+                  value={/^#[0-9A-Fa-f]{6}$/.test(content.social.background) ? content.social.background : solutionSocialColor(slug, '')}
+                  onChange={event => change({ ...content, social: { ...content.social, background: event.target.value } })}
+                />
+                <Input
+                  className="max-w-32 font-mono uppercase"
+                  maxLength={7}
+                  disabled={!canEdit || pending}
+                  value={content.social.background}
+                  onChange={event => {
+                    const background = event.target.value
+                    if (background === '' || /^#[0-9A-Fa-f]{0,6}$/.test(background)) change({ ...content, social: { ...content.social, background } })
+                  }}
+                />
+              </span>
+            </label>
+            <Pair
+              label="Texto"
+              value={content.social.body}
+              max={2000}
+              rows={4}
+              disabled={!canEdit || pending}
+              onChange={body => change({ ...content, social: { ...content.social, body } })}
+            />
+            <Pair
+              label="Temas, al pie"
+              value={content.social.themes}
+              max={200}
+              disabled={!canEdit || pending}
+              onChange={themes => change({ ...content, social: { ...content.social, themes } })}
+            />
+            <Pair
+              label="Firma, al pie"
+              value={content.social.signature}
+              max={200}
+              disabled={!canEdit || pending}
+              onChange={signature => change({ ...content, social: { ...content.social, signature } })}
+            />
+            <ul className="space-y-3">
+              {countries.map(country => (
+                <li key={country.code}>
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-800">
+                    {country.name}
+                    <select
+                      className={SELECT}
+                      disabled={!canEdit || pending || country.accounts.length === 0}
+                      value={country.accountId ?? ''}
+                      onChange={event => {
+                        const accountId = event.target.value || null
+                        setCountries(current => current.map(row => (row.code === country.code ? { ...row, accountId } : row)))
+                        setDirty(true)
+                        setMessage(null)
+                      }}
+                    >
+                      <option value="">{country.accounts.length ? 'No mostrar' : 'Sin redes cargadas'}</option>
+                      {country.accounts.map(account => (
+                        <option key={account.id} value={account.id}>
+                          {account.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </li>
+              ))}
+            </ul>
           </Section>
 
           <Section title="Cierre" help="El botón lleva a contacto.">

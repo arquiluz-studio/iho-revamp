@@ -185,6 +185,15 @@ const events: ResourceConfig = {
     },
     { name: 'summary', label: 'Resumen', type: 'textarea', i18n: true, max: 600, rows: 3, help: 'Texto corto para SEO y el archivo de calendario.' },
     {
+      name: 'business_lines',
+      label: 'Soluciones',
+      help: 'Marca si el evento es de mobiliario, iluminación, architectural u otra solución.',
+      type: 'multi',
+      source: 'business_lines',
+      checklist: true,
+      through: { table: 'event_business_lines', selfKey: 'event_id', otherKey: 'business_line_id' },
+    },
+    {
       name: 'brands',
       label: 'Marcas participantes',
       type: 'multi',
@@ -637,7 +646,6 @@ const taxonomyFields = (coverLabel: string): Field[] => [
   { name: 'name', label: 'Nombre', type: 'text', i18n: true, required: true, max: 120 },
   { name: 'slug', label: 'Slug en español (URL)', type: 'slug', required: true },
   { name: 'slug_en', label: 'Slug en inglés (URL)', type: 'slug', help: 'Opcional. Si queda vacío, la versión en inglés usa el slug en español.' },
-  SORT_FIELD,
   { name: 'cover_media_id', label: coverLabel, type: 'media', kind: 'generic' },
   { name: 'description', label: 'Descripción', type: 'textarea', i18n: true, max: 2000, rows: 4 },
 ]
@@ -645,7 +653,6 @@ const taxonomyFields = (coverLabel: string): Field[] => [
 const taxonomyColumns: Column[] = [
   { key: 'name_es', label: 'Nombre' },
   { key: 'slug', label: 'Slug' },
-  { key: 'sort', label: 'Orden', format: 'number' },
 ]
 
 const solutions: ResourceConfig = {

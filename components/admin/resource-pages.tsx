@@ -21,7 +21,9 @@ import { GalleryEditor, type GalleryItem } from './GalleryEditor'
 import { ProjectsOrderPage } from './ProjectsOrderPage'
 import { PreviousEditionsEditor, type PreviousEditionOption } from './PreviousEditionsEditor'
 import { ResourceForm } from './ResourceForm'
+import { socialPicksForCountry, socialPicksForLine } from '@/lib/admin/solution-socials'
 import { SolutionPageEditor } from './SolutionPageEditor'
+import { SolutionSocialCountryForm } from './SolutionSocialCountryForm'
 import { SpacePageEditor } from './SpacePageEditor'
 import { SolutionFitEditor, type SolutionSpaceRow } from './SolutionSpacesEditor'
 import { ButtonLink, Notice, PageHeader, cn } from './ui'
@@ -80,6 +82,7 @@ export async function ResourceListPage({
   const hasCalendar = resource === 'events' && session.activeCountry
   const view = hasCalendar && searchParams.view === 'calendar' ? 'calendar' : 'list'
   const rows = view === 'list' ? await listRecords(config, countryCode) : []
+  const socialPicks = resource === 'socials' && countryCode ? await socialPicksForCountry(countryCode) : null
   const scopeLabel = config.scope === 'country' ? session.activeCountry?.name_es : 'Global'
   return (
     <>
@@ -93,6 +96,11 @@ export async function ResourceListPage({
           </>
         }
       />
+      {socialPicks && countryCode && (
+        <div className="mb-6">
+          <SolutionSocialCountryForm countryCode={countryCode} lines={socialPicks.lines} accounts={socialPicks.accounts} canEdit={canWrite} />
+        </div>
+      )}
       {view === 'calendar' && session.activeCountry ? (
         <EventsCalendar country={session.activeCountry} params={searchParams} basePath={basePath} />
       ) : (
@@ -237,7 +245,7 @@ export async function ResourceEditPage({
       )}
       {id && resource === 'solutions' && (
         <div className="mt-6 lg:max-w-[calc(100%-304px)]">
-          <SolutionPageBlock id={id} lineName={String(row?.name_es ?? 'esta solución')} raw={row?.page_content} canEdit={canWrite} />
+          <SolutionPageBlock id={id} lineName={String(row?.name_es ?? 'esta solución')} slug={String(row?.slug ?? '')} raw={row?.page_content} canEdit={canWrite} />
         </div>
       )}
       {id && resource === 'spaces' && (
@@ -258,12 +266,15 @@ async function SpacePageBlock({ id, spaceName, raw, canEdit }: { id: string; spa
   return <SpacePageEditor id={id} spaceName={spaceName} content={content} media={(data ?? []).map(toAdminMedia)} canEdit={canEdit} />
 }
 
-async function SolutionPageBlock({ id, lineName, raw, canEdit }: { id: string; lineName: string; raw: unknown; canEdit: boolean }) {
+async function SolutionPageBlock({ id, lineName, slug, raw, canEdit }: { id: string; lineName: string; slug: string; raw: unknown; canEdit: boolean }) {
   const content = parseSolutionPage(raw)
   const ids = solutionPageMediaIds(content)
   const supabase = await createSupabaseServerClient()
-  const { data } = ids.length ? await supabase.from('media_assets').select(ADMIN_MEDIA_SELECT).in('id', ids) : { data: [] }
-  return <SolutionPageEditor id={id} lineName={lineName} content={content} media={(data ?? []).map(toAdminMedia)} canEdit={canEdit} />
+  const [{ data }, countries] = await Promise.all([
+    ids.length ? supabase.from('media_assets').select(ADMIN_MEDIA_SELECT).in('id', ids) : Promise.resolve({ data: [] }),
+    socialPicksForLine(id),
+  ])
+  return <SolutionPageEditor id={id} lineName={lineName} slug={slug} content={content} countries={countries} media={(data ?? []).map(toAdminMedia)} canEdit={canEdit} />
 }
 
 async function SolutionFits({ owner, id, canEdit }: { owner: 'solutions' | 'spaces'; id: string; canEdit: boolean }) {

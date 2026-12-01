@@ -802,6 +802,36 @@ export type Database = {
           },
         ]
       }
+      event_business_lines: {
+        Row: {
+          business_line_id: string
+          event_id: string
+        }
+        Insert: {
+          business_line_id: string
+          event_id: string
+        }
+        Update: {
+          business_line_id?: string
+          event_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_business_lines_business_line_id_fkey"
+            columns: ["business_line_id"]
+            isOneToOne: false
+            referencedRelation: "business_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_business_lines_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_designers: {
         Row: {
           designer_id: string
@@ -1989,6 +2019,49 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "countries"
             referencedColumns: ["code"]
+          },
+        ]
+      }
+      solution_socials: {
+        Row: {
+          business_line_id: string
+          country_code: string
+          social_account_id: string
+          updated_at: string
+        }
+        Insert: {
+          business_line_id: string
+          country_code: string
+          social_account_id: string
+          updated_at?: string
+        }
+        Update: {
+          business_line_id?: string
+          country_code?: string
+          social_account_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solution_socials_business_line_id_fkey"
+            columns: ["business_line_id"]
+            isOneToOne: false
+            referencedRelation: "business_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solution_socials_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "solution_socials_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
           },
         ]
       }

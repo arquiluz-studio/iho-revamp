@@ -41,6 +41,12 @@ const contentSchema = z.object({
     eyebrow: copyShort,
     items: z.array(z.object({ caption: copyShort, text: copyLong, imageId })).max(8),
   }),
+  social: z.object({
+    background: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    body: copyLong,
+    themes: copyShort,
+    signature: copyShort,
+  }),
   close: z.object({ eyebrow: copyShort, title: copyShort, body: copyLong, ctaLabel: copyShort }),
 })
 

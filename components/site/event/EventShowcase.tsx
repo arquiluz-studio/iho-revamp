@@ -75,7 +75,7 @@ export function EventProducts({ products }: { products: ProductCardVM[] }) {
 }
 
 export function EventPreviousEditions({ editions }: { editions: { href: string; title: string; image: ImageVM; meta: string }[] }) {
-  const t = useTranslations('event.gallery')
+  const t = useTranslations('event.previous')
   if (editions.length === 0) return null
   return (
     <section id="ediciones" style={{ background: '#f1ece3', padding: '88px 40px' }}>

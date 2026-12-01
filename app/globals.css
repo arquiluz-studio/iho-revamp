@@ -1405,6 +1405,47 @@ header[data-solid="false"] .iho-subnav li a:hover, header[data-solid="false"] .i
 .iho-geo-banner a { color: #fff; background: #ef483d; padding: 6px 14px; border-radius: 30px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .iho-geo-banner button { background: none; border: 0; color: #c9c4ba; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
 
+/* Floating social button. The wrapper ignores the pointer so the closed list never blocks the page under it. */
+.iho-social-fab { --brand: #ef483d; --brand-ink: #fff; position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; }
+.iho-social-fab [data-platform="instagram"] { --brand: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.iho-social-fab [data-platform="facebook"] { --brand: #1877f2; }
+.iho-social-fab [data-platform="linkedin"] { --brand: #0a66c2; }
+.iho-social-fab [data-platform="youtube"] { --brand: #ff0000; }
+.iho-social-fab [data-platform="tiktok"] { --brand: #fe2c55; }
+.iho-social-fab [data-platform="pinterest"] { --brand: #e60023; }
+.iho-social-fab [data-platform="whatsapp"] { --brand: #25d366; }
+.iho-social-fab [data-platform="x"] { --brand: #fff; --brand-ink: #17150f; }
+.iho-social-fab ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; visibility: hidden; transition: visibility 0s linear 0.25s; }
+.iho-social-fab.is-open ul { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.iho-social-fab li { opacity: 0; transform: translateY(12px) scale(0.96); transform-origin: right bottom; transition: opacity 0.22s ease, transform 0.22s ease; }
+.iho-social-fab.is-open li { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms); }
+.iho-social-fab a { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 8px 8px 8px 22px; background: #17150f; color: #f1ece3; border: 1px solid rgba(241, 236, 227, 0.16); border-radius: 40px; text-decoration: none; box-shadow: 0 12px 30px rgba(20, 18, 12, 0.25); transition: background 0.2s ease; }
+.iho-social-fab a:hover { background: #2c2920; }
+.iho-social-fab__text { display: flex; flex-direction: column; align-items: flex-end; }
+.iho-social-fab__platform { font-family: "Space Mono", monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: #a39d91; }
+.iho-social-fab__handle { font-family: "Source Sans 3", sans-serif; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+.iho-social-fab__icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); }
+.iho-social-fab__toggle { pointer-events: auto; position: relative; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); cursor: pointer; box-shadow: 0 12px 30px rgba(20, 18, 12, 0.3); transition: transform 0.2s ease, color 0.2s ease; }
+.iho-social-fab__toggle:hover { transform: scale(1.06); }
+.iho-social-fab__toggle::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #17150f; box-shadow: inset 0 0 0 1px rgba(241, 236, 227, 0.16); opacity: 0; transition: opacity 0.2s ease; }
+.iho-social-fab__toggle svg { grid-area: 1 / 1; position: relative; transition: opacity 0.2s ease, transform 0.25s ease; }
+.iho-social-fab__toggle svg + svg { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+.iho-social-fab.is-open .iho-social-fab__toggle { color: #f1ece3; }
+.iho-social-fab.is-open .iho-social-fab__toggle::before { opacity: 1; }
+.iho-social-fab.is-open .iho-social-fab__toggle svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.iho-social-fab.is-open .iho-social-fab__toggle svg + svg { opacity: 1; transform: none; }
+.iho-social-fab a:focus-visible, .iho-social-fab__toggle:focus-visible { outline: 2px solid #ef483d; outline-offset: 3px; }
+@media (max-width: 768px) {
+  .iho-social-fab { right: 16px; bottom: 16px; }
+}
+@media (max-width: 480px) {
+  /* The country suggestion fills the bottom of a phone at a height that depends on its text; the button waits until it is dismissed. */
+  body:has(.iho-geo-banner) .iho-social-fab { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iho-social-fab ul, .iho-social-fab li, .iho-social-fab__toggle, .iho-social-fab__toggle::before, .iho-social-fab__toggle svg { transition: none; }
+}
+
 /* Inner pages (listings and detail pages) */
 .iho-page-hero { position: relative; background: #17150f; color: #fff; overflow: hidden; }
 .iho-page-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1682,6 +1723,22 @@ a.iho-solution-include:focus-visible { outline: 2px solid #ef483d; outline-offse
 .iho-story-gallery a:hover .iho-story-gallery__title { color: #ef483d; }
 .iho-story-gallery .iho-story-gallery__title { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: 26px; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; color: #17150f; }
 .iho-story-close { max-width: 1260px; margin: 0 auto; padding: 56px 56px 88px; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; border-top: 1px solid rgba(23, 21, 15, 0.1); }
+.iho-social-follow__inner { max-width: 1260px; margin: 0 auto; padding: 64px 56px 56px; display: flex; flex-direction: column; gap: 32px; }
+.iho-social-follow__eyebrow { margin: 0; font-family: "Space Mono", monospace; font-size: 14px; font-weight: 400; line-height: 22px; letter-spacing: 1.5px; text-transform: uppercase; }
+.iho-social-follow__main { display: flex; align-items: center; gap: 64px; }
+.iho-social-follow__main h2 { flex: none; width: min(650px, 58%); margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-stretch: 75%; font-size: clamp(52px, 7.6vw, 96px); line-height: 0.98; letter-spacing: -0.5px; text-transform: uppercase; text-wrap: balance; }
+.iho-social-follow__aside { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
+.iho-social-follow__aside p { margin: 0; font-family: "Source Sans 3", sans-serif; font-size: 20px; font-weight: 400; line-height: 29px; }
+.iho-social-follow__aside a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 19px 26px; background: #17150f; color: #f1ece3; border-radius: 40px; text-decoration: none; font-family: "Source Sans 3", sans-serif; font-weight: 600; font-size: 18px; line-height: 26px; }
+.iho-social-follow__aside a span { min-width: 0; }
+.iho-social-follow__aside a svg { flex: none; }
+.iho-social-follow__aside a:hover { background: #2c2920; }
+.iho-social-follow__aside a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.iho-social-follow__foot { display: flex; flex-direction: column; gap: 24px; padding-top: 18px; }
+.iho-social-follow__rule { height: 1px; background: currentColor; opacity: 0.45; }
+.iho-social-follow__foot > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.iho-social-follow__foot span { font-family: "Space Mono", monospace; font-size: 12px; font-weight: 400; line-height: 20px; letter-spacing: 1.5px; text-transform: uppercase; }
+.iho-social-follow__foot span:last-child { margin-left: auto; text-align: right; }
 .iho-group { background: #faf7f1; }
 .iho-group__inner { max-width: 1240px; margin: 0 auto; padding: 72px 40px 88px; }
 .iho-group__intro { max-width: 420px; margin-bottom: 48px; }
@@ -1745,6 +1802,12 @@ a.iho-solution-include:focus-visible { outline: 2px solid #ef483d; outline-offse
   .iho-story-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .iho-story-banner, .iho-story-statement, .iho-story-cats ul { padding-left: 20px; padding-right: 20px; }
   .iho-story-close .iho-btn { margin-top: 22px; }
+  .iho-social-follow__inner { padding: 48px 20px 40px; }
+  .iho-social-follow__main { display: block; }
+  .iho-social-follow__main h2 { width: auto; }
+  .iho-social-follow__aside { margin-top: 28px; }
+  .iho-social-follow__foot > div { display: block; }
+  .iho-social-follow__foot span:last-child { display: block; margin: 10px 0 0; text-align: left; }
   .iho-group__inner { padding: 48px 20px 56px; }
   .iho-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; padding-bottom: 32px; }
   .iho-presence { grid-template-columns: 1fr; }
