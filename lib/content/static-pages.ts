@@ -8,19 +8,20 @@ const designers = { key: 'designers', label: 'Diseñadores', href: '/designers' 
 const solutions = { key: 'solutions', label: 'Soluciones', href: '/solutions' } as const
 const spaces = { key: 'spaces', label: 'Espacios', href: '/spaces' } as const
 const events = { key: 'events', label: 'Eventos', href: '/events' } as const
+const news = { key: 'news', label: 'Noticias', href: '/news' } as const
 const products = { key: 'products', label: 'Comprar', href: '/products' } as const
 const contact = { key: 'contact', label: 'Contacto', href: '/contact' } as const
 const privacy = { key: 'privacy', label: 'Aviso de privacidad', href: '/privacy' } as const
 
 /** Static pages a hero button can open. */
-const SITE_PAGES = [home, group, projects, brands, designers, solutions, spaces, events, products, contact, privacy] as const satisfies readonly {
+const SITE_PAGES = [home, group, projects, brands, designers, solutions, spaces, events, news, products, contact, privacy] as const satisfies readonly {
   key: string
   label: string
   href: AppPathname
 }[]
 
 /** Heroes edited under Contenido. Brand and designer directories have no hero. */
-export const CONTENT_PAGES = [home, group, projects, solutions, spaces, events, products, contact, privacy] as const satisfies readonly {
+export const CONTENT_PAGES = [home, group, projects, solutions, spaces, events, news, products, contact, privacy] as const satisfies readonly {
   key: string
   label: string
   href: AppPathname

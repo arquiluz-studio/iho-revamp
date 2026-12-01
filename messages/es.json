@@ -27,7 +27,9 @@
     "contact": "Contactar",
     "shop": "Comprar",
     "gallery": "Galería",
-    "requestPass": "Solicitar cortesía"
+    "requestPass": "Solicitar cortesía",
+    "eventsList": "Eventos",
+    "news": "Noticias"
   },
   "switchers": {
     "country": "País",
@@ -166,6 +168,7 @@
   },
   "pages": {
     "events": { "label": "— EVENTOS", "title": "Eventos y\nlanzamientos.", "upcoming": "Próximos", "past": "Realizados", "empty": "No hay eventos por ahora." },
+    "news": { "read": "Leer artículo", "viewAll": "Ver todo", "allNews": "Todas las noticias", "related": "— Artículos relacionados", "empty": "Aún no hay noticias publicadas.", "closeEyebrow": "— Siguiente paso", "closeTitle": "Un espacio, muchas posibilidades", "closeBody": "Descubre cómo integrar los elementos adecuados para tu próximo proyecto.", "closeCta": "Hablemos de tu proyecto" },
     "group": { "label": "— GRUPO IHO" },
     "team": { "back": "Grupo IHO", "linkedin": "LinkedIn" },
     "projects": { "label": "— PROYECTOS", "title": "Proyectos\nIHO.", "empty": "Aún no hay proyectos publicados.", "noMatch": "Ningún proyecto coincide con estos filtros.", "count": "{count} proyectos", "filters": "Filtros", "clear": "Limpiar", "filterCountry": "País", "filterSpace": "Espacio", "filterSolution": "Solución", "client": "Cliente", "year": "Año", "city": "Ciudad", "sector": "Espacio", "brandsUsed": "Marcas", "gallery": "Galería", "download": "Descargar alta resolución", "solutions": "Soluciones", "related": "— MÁS PROYECTOS" },

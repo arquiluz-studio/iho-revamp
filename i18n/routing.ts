@@ -12,6 +12,8 @@ export const routing = defineRouting({
     '/': '/',
     '/events': { es: '/eventos', en: '/events' },
     '/events/[slug]': { es: '/eventos/[slug]', en: '/events/[slug]' },
+    '/news': { es: '/noticias', en: '/news' },
+    '/news/[slug]': { es: '/noticias/[slug]', en: '/news/[slug]' },
     '/projects': { es: '/proyectos', en: '/projects' },
     '/projects/[slug]': { es: '/proyectos/[slug]', en: '/projects/[slug]' },
     '/brands': { es: '/marcas', en: '/brands' },

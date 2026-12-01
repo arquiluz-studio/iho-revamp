@@ -1,7 +1,9 @@
+import { formatInTimeZone } from 'date-fns-tz'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { emptyValues, singletonId, type ResourceConfig, type ResourceKey } from '@/lib/admin/resources'
+import { newsBodyMediaIds, parseNewsBody } from '@/lib/content/news-body'
 import { parseSolutionPage, solutionPageMediaIds } from '@/lib/content/solution-page'
 import { parseSpacePage, spacePageMediaIds } from '@/lib/content/space-page'
 import { contentPage } from '@/lib/content/static-pages'
@@ -18,6 +20,7 @@ import { isPastDate } from '@/lib/dates'
 import { DataTable } from './DataTable'
 import { EventsCalendar, type CalendarParams } from './EventsCalendar'
 import { GalleryEditor, type GalleryItem } from './GalleryEditor'
+import { NewsBodyEditor } from './NewsBodyEditor'
 import { ProjectsOrderPage } from './ProjectsOrderPage'
 import { PreviousEditionsEditor, type PreviousEditionOption } from './PreviousEditionsEditor'
 import { ResourceForm } from './ResourceForm'
@@ -112,11 +115,14 @@ export async function ResourceListPage({
 
 function publicHref(config: ResourceConfig, row: AnyRow | null, id: string | null) {
   if (config.key === 'pages' || config.key === 'site-pages' || config.key === 'site-home') return contentPage(id ?? '')?.href ?? null
+  // A link to an article elsewhere has no page of its own; it shows as a card on the listing.
+  if (config.key === 'news' && row?.external_url) return '/news' as const
   const slug = row?.slug ? String(row.slug) : null
   switch (config.publicPath) {
     case '/':
       return '/' as const
     case '/events/[slug]':
+    case '/news/[slug]':
     case '/projects/[slug]':
     case '/brands/[slug]':
     case '/designers/[slug]':
@@ -150,6 +156,8 @@ export async function ResourceEditPage({
   if (id && !record && !config.singleton && !config.upsert) notFound()
   const row = record?.row ?? null
   const initialValues = row ? toFormValues(config, row, record!.bridges, timezone) : emptyValues(config)
+  // A new article starts dated now, in the country's time zone; the editor can change it.
+  if (!row && resource === 'news') initialValues.published_at = formatInTimeZone(new Date(), timezone, "yyyy-MM-dd'T'HH:mm")
   const [options, media] = await Promise.all([loadOptions(config, countryCode), loadMedia(mediaIdsOf(config, row))])
 
   const siteCountry = countryCode ?? session.activeCountry?.code ?? 'mx'
@@ -233,6 +241,15 @@ export async function ResourceEditPage({
           <ContentExtras owner={resource === 'events' ? 'event' : 'project'} id={id} countryCode={countryCode} coverId={(row?.cover_media_id as string) ?? null} canEdit={canWrite} />
         </div>
       )}
+      {id && countryCode && resource === 'news' && (
+        <div className="mt-6 lg:max-w-[calc(100%-304px)]">
+          {row?.external_url ? (
+            <Notice>Esta noticia es un enlace externo: su tarjeta abre el enlace en una ventana nueva y no tiene página ni cuerpo propios.</Notice>
+          ) : (
+            <NewsBodyBlock id={id} countryCode={countryCode} raw={row?.body} canEdit={canWrite} />
+          )}
+        </div>
+      )}
       {id && resource === 'products' && countryCode && (
         <div className="mt-6 space-y-6 lg:max-w-[calc(100%-304px)]">
           <ProductExtras productId={id} countryCode={countryCode} coverId={(row?.cover_media_id as string) ?? null} canEdit={canWrite} />
@@ -256,6 +273,14 @@ export async function ResourceEditPage({
       )}
     </>
   )
+}
+
+async function NewsBodyBlock({ id, countryCode, raw, canEdit }: { id: string; countryCode: string; raw: unknown; canEdit: boolean }) {
+  const blocks = parseNewsBody(raw)
+  const ids = newsBodyMediaIds(blocks)
+  const supabase = await createSupabaseServerClient()
+  const { data } = ids.length ? await supabase.from('media_assets').select(ADMIN_MEDIA_SELECT).in('id', ids) : { data: [] }
+  return <NewsBodyEditor id={id} countryCode={countryCode} blocks={blocks} media={(data ?? []).map(toAdminMedia)} canEdit={canEdit} />
 }
 
 async function SpacePageBlock({ id, spaceName, raw, canEdit }: { id: string; spaceName: string; raw: unknown; canEdit: boolean }) {

@@ -5,6 +5,7 @@ import { getCountryBrands } from '@/lib/queries/brands'
 import { getCatalog } from '@/lib/queries/catalog'
 import { localSlug } from '@/lib/i18n-fields'
 import { getEvents } from '@/lib/queries/events'
+import { getNews, hasNewsPage } from '@/lib/queries/news'
 import { getProjects } from '@/lib/queries/projects'
 import { getBusinessLines, getSectors } from '@/lib/queries/site'
 import { buildAlternates } from '@/lib/seo'
@@ -32,8 +33,9 @@ function entry(country: CountryCode, href: PageHref, availableIn?: readonly Coun
 export async function GET(_request: Request, { params }: { params: Promise<{ country: string }> }) {
   const { country } = await params
   if (!isCountryCode(country)) notFound()
-  const [events, projects, brands, lines, sectors, products] = await Promise.all([
+  const [events, news, projects, brands, lines, sectors, products] = await Promise.all([
     getEvents(country),
+    getNews(country),
     getProjects(country),
     getCountryBrands(country),
     getBusinessLines(),
@@ -46,6 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cou
     '/solutions',
     '/spaces',
     '/events',
+    '/news',
     '/projects',
     '/brands',
     '/products',
@@ -56,6 +59,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cou
   ]
   const local: PageHref[] = [
     ...events.map(e => (l: AppLocale) => ({ pathname: '/events/[slug]' as const, params: { slug: localSlug(e, l) } })),
+    ...news.filter(hasNewsPage).map(n => (l: AppLocale) => ({ pathname: '/news/[slug]' as const, params: { slug: localSlug(n, l) } })),
     ...projects.map(p => (l: AppLocale) => ({ pathname: '/projects/[slug]' as const, params: { slug: localSlug(p, l) } })),
     ...brands.map(b => ({ pathname: '/brands/[slug]' as const, params: { slug: b.slug } })),
     ...products.map(p => (l: AppLocale) => ({ pathname: '/products/[slug]' as const, params: { slug: localSlug(p, l) } })),

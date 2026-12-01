@@ -44,6 +44,11 @@ export function timeRange(startIso: string, endIso: string | null, timeZone: str
   return endIso ? `${start} — ${timeOfDay(endIso, timeZone)}` : start
 }
 
+/** '10/11/2026' (day first), or '10.11.2026' with a dot separator. */
+export function numericDate(iso: string, timeZone: string, separator: '/' | '.' = '/'): string {
+  return formatInTimeZone(iso, timeZone, `dd'${separator}'MM'${separator}'yyyy`)
+}
+
 export function yearOf(iso: string, timeZone: string): string {
   return formatInTimeZone(iso, timeZone, 'yyyy')
 }

@@ -48,6 +48,7 @@ const SOURCES: Record<ReferenceSource, { table: string; label: string; order: st
   designers: { table: 'designers', label: 'name', order: 'name' },
   business_lines: { table: 'business_lines', label: 'name_es', order: 'sort' },
   sectors: { table: 'sectors', label: 'name_es', order: 'sort' },
+  news_categories: { table: 'news_categories', label: 'name_es', order: 'sort' },
   products: { table: 'products', label: 'name_es', order: 'name_es', country: true },
   catalog_brands: { table: 'catalog_brands', label: 'name', order: 'name', country: true },
 }

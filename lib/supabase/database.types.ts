@@ -1231,6 +1231,131 @@ export type Database = {
           },
         ]
       }
+      news_articles: {
+        Row: {
+          body: Json
+          business_line_id: string | null
+          category_id: string
+          country_code: string
+          cover_media_id: string | null
+          created_at: string
+          external_url: string | null
+          id: string
+          is_featured: boolean
+          published_at: string
+          slug: string | null
+          slug_en: string | null
+          status: Database["public"]["Enums"]["content_status"]
+          summary_en: string | null
+          summary_es: string | null
+          title_en: string | null
+          title_es: string
+          updated_at: string
+        }
+        Insert: {
+          body?: Json
+          business_line_id?: string | null
+          category_id: string
+          country_code: string
+          cover_media_id?: string | null
+          created_at?: string
+          external_url?: string | null
+          id?: string
+          is_featured?: boolean
+          published_at?: string
+          slug?: string | null
+          slug_en?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          summary_en?: string | null
+          summary_es?: string | null
+          title_en?: string | null
+          title_es: string
+          updated_at?: string
+        }
+        Update: {
+          body?: Json
+          business_line_id?: string | null
+          category_id?: string
+          country_code?: string
+          cover_media_id?: string | null
+          created_at?: string
+          external_url?: string | null
+          id?: string
+          is_featured?: boolean
+          published_at?: string
+          slug?: string | null
+          slug_en?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          summary_en?: string | null
+          summary_es?: string | null
+          title_en?: string | null
+          title_es?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_articles_business_line_id_fkey"
+            columns: ["business_line_id"]
+            isOneToOne: false
+            referencedRelation: "business_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "news_articles_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "news_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "news_articles_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "news_articles_cover_media_id_fkey"
+            columns: ["cover_media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      news_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name_en: string | null
+          name_es: string
+          slug: string
+          slug_en: string | null
+          sort: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name_en?: string | null
+          name_es: string
+          slug: string
+          slug_en?: string | null
+          sort?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name_en?: string | null
+          name_es?: string
+          slug?: string
+          slug_en?: string | null
+          sort?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       offices: {
         Row: {
           address: string | null

@@ -240,7 +240,7 @@ export async function officesFor(current: CountryCode, locale: AppLocale): Promi
   }))
 }
 
-/** Group copy, map, brands, team and featured projects for the IHO Group page. */
+/** Group copy, map, every brand of the country, team and featured projects for the IHO Group page. */
 export async function getGroupVM(country: CountryCode, locale: AppLocale, paths: SitePaths) {
   const [settings, members, countries, brands, projects] = await Promise.all([
     getSiteSettings(),
@@ -252,7 +252,7 @@ export async function getGroupVM(country: CountryCode, locale: AppLocale, paths:
   return {
     stats: toStats(settings?.stats, locale),
     mapCountries: countries,
-    brands: brands.filter(b => b.is_featured).map(b => toBrandVM(b, locale, paths)),
+    brands: brands.map(b => toBrandVM(b, locale, paths)),
     projects: projects.map(p => toProjectCardVM(p, locale, paths)),
     team: members.map(m => ({
       name: m.full_name,

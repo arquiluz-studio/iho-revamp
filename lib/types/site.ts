@@ -125,6 +125,48 @@ export type DesignerCardVM = {
 
 export type StatVM = { value: number; prefix: string; suffix: string; label: string }
 
+export type NewsCategoryVM = {
+  id: string
+  name: string
+  /** Listing filtered by this category. */
+  href: string
+  /** Spanish and English slugs; either one selects the category. */
+  slugs: string[]
+}
+
+export type NewsCardVM = {
+  key: string
+  /** The article page, or the outside article when `external`. */
+  href: string
+  /** A link to an article on another site: opens in a new window and has no page here. */
+  external: boolean
+  title: string
+  /** Summary split by line break. */
+  summary: string[]
+  publishedAt: string
+  /** '10/11/2026' */
+  date: string
+  /** '10.11.2026' */
+  dateDotted: string
+  category: NewsCategoryVM
+  /** Solution name when the article has one, otherwise the category. */
+  tag: string
+  isFeatured: boolean
+  image: ImageVM | null
+}
+
+export type NewsBlockVM =
+  | { type: 'text'; heading: string; paragraphs: string[] }
+  | { type: 'image'; image: ImageVM }
+  | { type: 'quote'; text: string }
+
+export type NewsArticleVM = NewsCardVM & {
+  cover: ImageVM | null
+  blocks: NewsBlockVM[]
+  related: NewsCardVM[]
+  jsonLd: Record<string, unknown>
+}
+
 export type HeroCtaVM = {
   label: string
   href: string

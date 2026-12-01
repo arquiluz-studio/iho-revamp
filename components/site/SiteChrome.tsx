@@ -74,7 +74,14 @@ export async function siteChrome({ country, locale, paths, threshold, contactHre
       ],
     },
     { href: paths.projects, label: tn('projects') },
-    { href: paths.events, label: tn('events') },
+    {
+      href: paths.events,
+      label: tn('events'),
+      items: [
+        { href: paths.events, label: tn('eventsList') },
+        { href: paths.news, label: tn('news') },
+      ],
+    },
   ]
   const cta: NavLink = { href: paths.contact, label: tn('contact') }
   return {

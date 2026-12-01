@@ -28,7 +28,7 @@ export default async function GroupPage({ params }: { params: Promise<SiteParams
       <ContentHero hero={hero} />
       <Team members={group.team} />
       <GroupSection stats={group.stats} mapCountries={group.mapCountries} showIntro={false} />
-      <BrandsWall brands={group.brands} />
+      <BrandsWall brands={group.brands} ticker />
       <ProjectsGrid projects={group.projects} background="#ffffff" />
     </PageShell>
   )

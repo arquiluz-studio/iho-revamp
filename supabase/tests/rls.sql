@@ -36,6 +36,14 @@ insert into public.events (id, country_code, slug, title_es, starts_at, status) 
 insert into public.event_registrations (event_id, full_name, email, consent_privacy) values
   ('10000000-0000-4000-8000-000000000001', 'Ana MX', 'ana@test.iho', true);
 
+insert into public.news_categories (id, slug, name_es) values
+  ('40000000-0000-4000-8000-000000000001', 'test-category', 'Categoría de prueba');
+
+insert into public.news_articles (id, country_code, slug, title_es, category_id, status) values
+  ('41000000-0000-4000-8000-000000000001', 'mx', 'test-mx-published', 'MX publicada', '40000000-0000-4000-8000-000000000001', 'published'),
+  ('41000000-0000-4000-8000-000000000002', 'mx', 'test-mx-draft', 'MX borrador', '40000000-0000-4000-8000-000000000001', 'draft'),
+  ('41000000-0000-4000-8000-000000000003', 'pa', 'test-pa-draft', 'PA borrador', '40000000-0000-4000-8000-000000000001', 'draft');
+
 insert into public.contact_leads (country_code, first_name, email) values
   ('mx', 'Lead MX', 'lead-mx@test.iho'),
   ('pa', 'Lead PA', 'lead-pa@test.iho');
@@ -51,6 +59,18 @@ begin
   if (select count(*) from public.events where slug like 'test-%') <> 1 then
     raise exception 'anon: should only see the published test event';
   end if;
+  if (select count(*) from public.news_articles where slug like 'test-%') <> 1 then
+    raise exception 'anon: should only see the published test article';
+  end if;
+  if not exists (select 1 from public.news_categories where slug = 'test-category') then
+    raise exception 'anon: should read news categories';
+  end if;
+  begin
+    insert into public.news_articles (country_code, slug, title_es, category_id)
+      values ('mx', 'test-anon', 'x', '40000000-0000-4000-8000-000000000001');
+    raise exception 'anon: news insert must be rejected';
+  exception when insufficient_privilege then null;
+  end;
   if exists (select 1 from public.contact_leads) then raise exception 'anon: must not read leads'; end if;
   if exists (select 1 from public.event_registrations) then raise exception 'anon: must not read registrations'; end if;
   if exists (select 1 from public.profiles) then raise exception 'anon: must not read profiles'; end if;
@@ -102,6 +122,33 @@ begin
     raise exception 'events: timezone should default to the country timezone';
   end if;
 
+  if exists (select 1 from public.news_articles where slug = 'test-mx-draft') then raise exception 'pa_editor: must not read mx news drafts'; end if;
+  if not exists (select 1 from public.news_articles where slug = 'test-pa-draft') then raise exception 'pa_editor: should read pa news drafts'; end if;
+  update public.news_articles set title_es = 'hacked' where country_code = 'mx';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'pa_editor: must not update mx news'; end if;
+  delete from public.news_articles where country_code = 'mx';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'pa_editor: must not delete mx news'; end if;
+  begin
+    insert into public.news_articles (country_code, slug, title_es, category_id)
+      values ('mx', 'test-intrusion', 'x', '40000000-0000-4000-8000-000000000001');
+    raise exception 'pa_editor: must not insert mx news';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.news_articles set country_code = 'mx' where slug = 'test-pa-draft';
+    raise exception 'pa_editor: must not move a pa article to mx';
+  exception when insufficient_privilege then null;
+  end;
+  insert into public.news_articles (country_code, slug, title_es, category_id)
+    values ('pa', 'test-pa-new', 'Nueva', '40000000-0000-4000-8000-000000000001');
+  begin
+    insert into public.news_categories (slug, name_es) values ('test-category-2', 'Nope');
+    raise exception 'pa_editor: news categories are global catalog';
+  exception when insufficient_privilege then null;
+  end;
+
   begin
     insert into public.user_country_roles (user_id, country_code, role)
       values ('00000000-0000-4000-8000-000000000007', 'pa', 'editor');
@@ -139,6 +186,13 @@ begin
   begin
     insert into public.events (country_code, slug, title_es, starts_at) values ('pa', 'test-viewer', 'x', now());
     raise exception 'pa_viewer: must not insert events';
+  exception when insufficient_privilege then null;
+  end;
+  if not exists (select 1 from public.news_articles where slug = 'test-pa-draft') then raise exception 'pa_viewer: should read pa news drafts'; end if;
+  begin
+    insert into public.news_articles (country_code, slug, title_es, category_id)
+      values ('pa', 'test-viewer', 'x', '40000000-0000-4000-8000-000000000001');
+    raise exception 'pa_viewer: must not insert news';
   exception when insufficient_privilege then null;
   end;
 end $$;
@@ -179,6 +233,12 @@ begin
   update public.events set title_es = 'Editado' where slug = 'test-mx-draft';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'mx_editor: should update mx events'; end if;
+  update public.news_articles set title_es = 'Editada', status = 'published' where slug = 'test-mx-draft';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'mx_editor: should update mx news'; end if;
+  update public.news_categories set name_es = 'Nope' where slug = 'test-category';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'mx_editor: must not update news categories'; end if;
   update public.event_registrations set status = 'confirmed';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'mx_editor: should update mx registrations'; end if;
@@ -222,6 +282,15 @@ begin
   begin
     insert into public.events (country_code, slug, title_es, starts_at) values ('mx', 'test-catalog', 'x', now());
     raise exception 'catalog_admin: must not create country content';
+  exception when insufficient_privilege then null;
+  end;
+  update public.news_categories set name_es = 'Categoría editada' where slug = 'test-category';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'catalog_admin: should update news categories'; end if;
+  begin
+    insert into public.news_articles (country_code, slug, title_es, category_id)
+      values ('mx', 'test-catalog', 'x', '40000000-0000-4000-8000-000000000001');
+    raise exception 'catalog_admin: must not create news';
   exception when insufficient_privilege then null;
   end;
 end $$;

@@ -1,15 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
-import { FitSection } from '@/components/site/SolutionView'
 import { SpaceView, type SpaceStory } from '@/components/site/SpaceView'
-import { Chips, EmptyNote, PageHero, PageShell, ProjectCards, Prose, SectionHeading } from '@/components/site/pages/PageParts'
+import { PageShell } from '@/components/site/pages/PageParts'
 import { innerChrome } from '@/components/site/SiteChrome'
 import { legacyMedia } from '@/lib/content/legacy-media'
 import { copyText, parseSpacePage, spacePageMediaIds, type Copy, type SpacePageContent } from '@/lib/content/space-page'
 import { solutionsForSpace } from '@/lib/content/solution-fits'
 import { localeHrefs, sitePaths } from '@/lib/content/paths'
-import { imageOf, imageOrNull, toBrandVM, toProjectCardVM } from '@/lib/content/site'
+import { imageOf, imageOrNull, toBrandVM } from '@/lib/content/site'
 import { localSlug, paragraphs, pickBySlug, t } from '@/lib/i18n-fields'
 import { toImageVM, type MediaRef } from '@/lib/media'
 import { getCountryBrands } from '@/lib/queries/brands'
@@ -47,87 +45,52 @@ export default async function SpacePage({ params }: { params: Promise<Params> })
   if (localSlug(row, locale) !== sector) permanentRedirect(paths.space(localSlug(row, locale)))
   const chrome = await innerChrome(country, locale, paths, localeHrefs(l => ({ pathname: '/spaces/[sector]', params: { sector: localSlug(row, l) } })))
   const name = t(row, 'name', locale)
-  if (row.slug === 'workspace' || row.slug === 'hospitality' || row.slug === 'retail' || row.slug === 'salud' || row.slug === 'cultural' || row.slug === 'educacion' || row.slug === 'residencial') {
-    const content = parseSpacePage(row.page_content)
-    const [media, projects, countryBrands, lines, fits] = await Promise.all([
-      getSolutionMedia(spacePageMediaIds(content)),
-      getProjects(country, { sector: row.slug }),
-      getCountryBrands(country),
-      getBusinessLines(),
-      getSolutionSpaceFits(),
-    ])
-    const images = new Map(media.map(item => [item.id, item]))
-    const brandIds = new Set(projects.flatMap(project => project.brands.map(link => link.brand_id)))
-    const linkedLines = new Set(fits.filter(fit => fit.sector_id === row.id).map(fit => fit.business_line_id))
-    const highlighted = projects.filter(project => project.is_featured)
-    const shown = (highlighted.length > 0 ? highlighted : projects).slice(0, 4)
-    return (
-      <PageShell chrome={chrome} hero={false}>
-        <SpaceView
-          story={spaceStory(
-            content,
-            locale,
-            name,
-            imageOf(row.cover, locale, name, legacyMedia.sectorCover(row.slug), 'lg'),
-            images,
-            paths.contact,
-            sectors.map(item => ({ href: paths.space(localSlug(item, locale)), label: t(item, 'name', locale) })),
-            paths.space(localSlug(row, locale)),
-            solutionsForSpace(row, lines, fits, locale, paths)
-              .filter(item => linkedLines.has(item.key))
-              .map(item => ({ label: item.title, href: item.href })),
-            countryBrands.flatMap(brand => {
-              if (!brand.is_featured || !brandIds.has(brand.id)) return []
-              const card = toBrandVM(brand, locale, paths)
-              return [{ name: card.name, href: card.href ?? paths.brand(brand.slug), image: card.logo }]
-            }),
-            shown.map(project => {
-              const title = t(project, 'title', locale)
-              const summary = t(project, 'summary', locale).trim()
-              return {
-                href: paths.project(localSlug(project, locale)),
-                caption: title,
-                text: summary || project.city || '',
-                image: imageOrNull(project.cover, locale, title, legacyMedia.projectCover(project.slug), 'lg'),
-              }
-            }),
-            `${paths.projects}?space=${localSlug(row, locale)}`,
-          )}
-        />
-      </PageShell>
-    )
-  }
-
-  const [tp, tpp, projects, lines, fits] = await Promise.all([
-    getTranslations({ locale, namespace: 'pages.spaces' }),
-    getTranslations({ locale, namespace: 'pages.projects' }),
+  const content = parseSpacePage(row.page_content)
+  const [media, projects, countryBrands, lines, fits] = await Promise.all([
+    getSolutionMedia(spacePageMediaIds(content)),
     getProjects(country, { sector: row.slug }),
+    getCountryBrands(country),
     getBusinessLines(),
     getSolutionSpaceFits(),
   ])
-
+  const images = new Map(media.map(item => [item.id, item]))
+  const brandIds = new Set(projects.flatMap(project => project.brands.map(link => link.brand_id)))
+  const linkedLines = new Set(fits.filter(fit => fit.sector_id === row.id).map(fit => fit.business_line_id))
+  const highlighted = projects.filter(project => project.is_featured)
+  const shown = (highlighted.length > 0 ? highlighted : projects).slice(0, 4)
   return (
-    <PageShell chrome={chrome}>
-      <PageHero label={tp('label')} title={name} image={imageOf(row.cover, locale, name, legacyMedia.sectorCover(row.slug))}>
-        <div style={{ marginTop: 32 }} className="iho-chips-dark">
-          <Chips links={sectors.map(s => ({ href: paths.space(localSlug(s, locale)), label: t(s, 'name', locale) }))} current={paths.space(localSlug(row, locale))} />
-        </div>
-      </PageHero>
-      {t(row, 'description', locale) && (
-        <section className="iho-page-section" style={{ maxWidth: 900 }}>
-          <Prose paragraphs={paragraphs(t(row, 'description', locale))} />
-        </section>
-      )}
-      <FitSection
-        id="space-solutions"
-        label={tp('solutionsLabel')}
-        title={tp('solutionsTitle')}
-        items={solutionsForSpace(row, lines, fits, locale, paths)}
+    <PageShell chrome={chrome} hero={false}>
+      <SpaceView
+        story={spaceStory(
+          content,
+          locale,
+          name,
+          imageOf(row.cover, locale, name, legacyMedia.sectorCover(row.slug), 'lg'),
+          images,
+          paths.contact,
+          sectors.map(item => ({ href: paths.space(localSlug(item, locale)), label: t(item, 'name', locale) })),
+          paths.space(localSlug(row, locale)),
+          solutionsForSpace(row, lines, fits, locale, paths)
+            .filter(item => linkedLines.has(item.key))
+            .map(item => ({ label: item.title, href: item.href })),
+          countryBrands.flatMap(brand => {
+            if (!brand.is_featured || !brandIds.has(brand.id)) return []
+            const card = toBrandVM(brand, locale, paths)
+            return [{ name: card.name, href: card.href ?? paths.brand(brand.slug), image: card.logo }]
+          }),
+          shown.map(project => {
+            const title = t(project, 'title', locale)
+            const summary = t(project, 'summary', locale).trim()
+            return {
+              href: paths.project(localSlug(project, locale)),
+              caption: title,
+              text: summary || project.city || '',
+              image: imageOrNull(project.cover, locale, title, legacyMedia.projectCover(project.slug), 'lg'),
+            }
+          }),
+          `${paths.projects}?space=${localSlug(row, locale)}`,
+        )}
       />
-      <section className="iho-page-section" style={{ paddingTop: 28 }}>
-        <SectionHeading label={`— ${tp('projects').toUpperCase()}`} />
-        {projects.length ? <ProjectCards projects={projects.map(p => toProjectCardVM(p, locale, paths))} /> : <EmptyNote>{tpp('empty')}</EmptyNote>}
-      </section>
     </PageShell>
   )
 }

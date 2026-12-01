@@ -9,6 +9,8 @@ export function sitePaths(locale: AppLocale) {
     homeSection: (id: string) => `${home === '/' ? '' : home}/#${id}`,
     events: getPathname({ href: '/events', locale }),
     event: (slug: string) => getPathname({ href: { pathname: '/events/[slug]', params: { slug } }, locale }),
+    news: getPathname({ href: '/news', locale }),
+    newsArticle: (slug: string) => getPathname({ href: { pathname: '/news/[slug]', params: { slug } }, locale }),
     projects: getPathname({ href: '/projects', locale }),
     project: (slug: string) => getPathname({ href: { pathname: '/projects/[slug]', params: { slug } }, locale }),
     group: getPathname({ href: '/group', locale }),

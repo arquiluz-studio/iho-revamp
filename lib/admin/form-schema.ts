@@ -174,7 +174,14 @@ export function buildSchema(config: ResourceConfig) {
   if (config.pkInput) {
     schema = schema.extend({ [config.pk]: z.string().regex(/^[a-z]{2}$/, 'Dos letras minúsculas') })
   }
-  return schema
+  const conditional = config.fields.flatMap(field => (field.requiredUnless ? [{ name: field.name, unless: field.requiredUnless }] : []))
+  if (!conditional.length) return schema
+  const filled = (value: unknown) => typeof value === 'string' && value.trim() !== ''
+  return schema.superRefine((values, ctx) => {
+    for (const { name, unless } of conditional) {
+      if (!filled(values[name]) && !filled(values[unless])) ctx.addIssue({ code: 'custom', path: [name], message: 'Requerido' })
+    }
+  })
 }
 
 /** Converts validated form values to a row for insert/update (bridges are returned separately). */

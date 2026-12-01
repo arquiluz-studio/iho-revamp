@@ -1609,6 +1609,32 @@ a.iho-product-brand:hover { color: #ef483d; }
 @media (prefers-reduced-motion: reduce) {
   .iho-brand-reel__track, .iho-brand-reel__slide { transition: none; }
 }
+/* Brand ticker (IHO Group page). `--cells` is the number of logos in one loop; the track holds two loops and slides by one. */
+.iho-brand-ticker { --cell: 184; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.iho-brand-ticker__row { overflow: hidden; overflow: clip; scrollbar-width: none; }
+.iho-brand-ticker__track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: iho-brand-ticker calc(var(--cells) * var(--cell) / 24 * 1s) linear infinite; }
+.iho-brand-ticker__row:nth-child(even) .iho-brand-ticker__track { animation-direction: reverse; }
+.iho-brand-ticker__track li { flex: none; width: calc(var(--cell) * 1px); height: 80px; }
+.iho-brand-ticker__track li > * { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.iho-brand-ticker__track img { display: block; width: 128px; height: 64px; object-fit: contain; }
+@keyframes iho-brand-ticker { to { transform: translateX(-50%); } }
+@media (hover: hover) {
+  .iho-brand-ticker:hover .iho-brand-ticker__track { animation-play-state: paused; }
+}
+/* Keyboard focus and reduced motion swap the moving rows for still ones that scroll sideways. */
+.iho-brand-ticker:has(:focus-visible) .iho-brand-ticker__track { animation: none; }
+.iho-brand-ticker:has(:focus-visible) .iho-brand-ticker__row { overflow-x: auto; }
+.iho-brand-ticker:has(:focus-visible) li[aria-hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .iho-brand-ticker__track { animation: none; }
+  .iho-brand-ticker__row { overflow-x: auto; }
+  .iho-brand-ticker li[aria-hidden] { display: none; }
+}
+@media (max-width: 768px) {
+  .iho-brand-ticker { --cell: 156; gap: 16px; }
+  .iho-brand-ticker__track li { height: 72px; }
+  .iho-brand-ticker__track img { width: 116px; height: 58px; }
+}
 .iho-brand-products { max-width: 1240px; margin: 0 auto; padding: 64px 40px 88px; }
 .iho-brand-products h2 { margin: 0 0 28px; font-family: "Source Sans 3", sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.42em; text-transform: uppercase; color: #9a6b5c; }
 .iho-brand-products .iho-piece-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1873,3 +1899,102 @@ a.iho-solution-include:focus-visible { outline: 2px solid #ef483d; outline-offse
 .iho-chips-dark .iho-chip-row a { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 .iho-chips-dark .iho-chip-row a:hover { background: #fff; color: #17150f; border-color: #fff; }
 .iho-chips-dark .iho-chip-row a[aria-current="page"] { background: #fff; color: #17150f; border-color: #fff; }
+/* News listing and article */
+.iho-news-wrap { max-width: 1240px; margin: 0 auto; padding-left: 40px; padding-right: 40px; }
+.iho-news-hero__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 310px); gap: 24px 64px; align-items: end; }
+.iho-news-hero h1 { margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: clamp(48px, 7vw, 86px); line-height: 0.92; letter-spacing: -1px; text-transform: uppercase; }
+.iho-news-hero__chips { margin-top: 22px; }
+.iho-news-hero__intro p { margin: 0; font-family: "Source Sans 3", sans-serif; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, 0.86); }
+.iho-news-hero__intro p + p { margin-top: 12px; }
+.iho-news-list { padding-top: 112px; padding-bottom: 64px; }
+.iho-news-list--bare { padding-top: 96px; }
+.iho-news-list > .iho-chip-row { margin-bottom: 56px; }
+.iho-news-meta { margin: 0 0 14px; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #ef483d; }
+.iho-news-meta a { color: inherit; text-decoration: none; }
+.iho-news-meta a:hover { text-decoration: underline; }
+.iho-news-link { display: inline-flex; align-items: center; gap: 8px; flex: none; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #2c2920; text-decoration: none; white-space: nowrap; transition: color 0.25s ease; }
+.iho-news-link:hover { color: #ef483d; }
+.iho-news-link:focus-visible, .iho-news-card:focus-visible, .iho-news-strip a:focus-visible { outline: 2px solid #ef483d; outline-offset: 4px; }
+.iho-news-featured { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(32px, 8vw, 110px); align-items: start; }
+.iho-news-featured > div { padding-top: 10px; }
+.iho-news-featured__photo { display: block; aspect-ratio: 5 / 4; background: #e6e1d7; overflow: hidden; }
+.iho-news-featured__photo img, .iho-news-card__photo img, .iho-news-article__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.iho-news-featured__photo img, .iho-news-card__photo img { transition: transform 0.7s cubic-bezier(0.2, 0, 0.2, 1); }
+.iho-news-featured__photo:hover img, .iho-news-card:hover .iho-news-card__photo img { transform: scale(1.03); }
+.iho-news-featured h2 { margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: clamp(34px, 3.9vw, 50px); line-height: 1.02; letter-spacing: -0.3px; text-transform: uppercase; color: #17150f; }
+.iho-news-featured h2 a { color: inherit; text-decoration: none; transition: color 0.25s ease; }
+.iho-news-featured h2 a:hover { color: #ef483d; }
+.iho-news-featured__summary { margin-top: 28px; }
+.iho-news-featured__summary p { margin: 0 0 22px; font-family: "Source Sans 3", sans-serif; font-size: 15px; line-height: 1.75; color: #5a554b; }
+.iho-news-section { padding-top: 104px; }
+.iho-news-featured + .iho-news-section { padding-top: 112px; }
+.iho-news-back + .iho-news-section, .iho-news-related .iho-news-section { padding-top: 0; }
+.iho-news-section__head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding-bottom: 12px; border-bottom: 1px solid rgba(20, 18, 12, 0.14); }
+.iho-news-section__head h2 { margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -0.2px; text-transform: uppercase; color: #17150f; }
+.iho-news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 40px; margin-top: 56px; }
+.iho-news-card { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; color: inherit; text-decoration: none; }
+.iho-news-card__photo { aspect-ratio: 1; background: #e6e1d7; overflow: hidden; }
+.iho-news-card__body { max-width: 300px; padding-top: 32px; }
+.iho-news-card__meta { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-bottom: 8px; border-bottom: 1px solid #ef483d; font-family: "Space Mono", monospace; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: #ef483d; }
+.iho-news-card h3 { margin: 16px 0 10px; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: 23px; line-height: 1; text-transform: uppercase; color: #17150f; transition: color 0.25s ease; }
+.iho-news-card:hover h3 { color: #ef483d; }
+.iho-news-card p { margin: 0; font-family: "Source Sans 3", sans-serif; font-size: 14px; line-height: 1.6; color: #6d675e; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.iho-news-strip { background: #ef483d; }
+.iho-news-strip > div { max-width: 1240px; margin: 0 auto; padding: 19px 40px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+.iho-news-strip a { color: #fff; text-decoration: none; }
+.iho-news-strip a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.iho-news-close { max-width: 1240px; margin: 0 auto; padding: 120px 40px 124px; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+.iho-news-close__eyebrow { margin: 0 0 18px; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #5a554b; }
+.iho-news-close h2 { margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: clamp(36px, 4.1vw, 52px); line-height: 0.96; letter-spacing: -0.4px; text-transform: uppercase; color: #17150f; }
+.iho-news-close h2 + p { margin: 18px 0 0; max-width: 420px; font-family: "Source Sans 3", sans-serif; font-size: 15px; line-height: 1.6; color: #5a554b; }
+.iho-news-article { padding-top: 120px; padding-bottom: 120px; }
+.iho-news-article__head h1 { margin: 0; font-family: "Acumin Variable Condensed", "Acumin Pro Condensed", "Saira Condensed", sans-serif; font-weight: 800; font-size: clamp(36px, 4vw, 50px); line-height: 1; letter-spacing: -0.3px; text-transform: uppercase; color: #17150f; }
+.iho-news-article__summary { margin: 22px 0 0; font-family: "Source Sans 3", sans-serif; font-style: italic; font-size: 15px; line-height: 1.75; color: #5a554b; }
+.iho-news-article__summary span { display: block; }
+.iho-news-article__cover { margin-top: 40px; aspect-ratio: 15 / 7; background: #e6e1d7; overflow: hidden; }
+.iho-news-back { margin-top: 96px; padding-bottom: 22px; border-bottom: 1px solid rgba(20, 18, 12, 0.14); }
+.iho-news-article__head + .iho-news-back { margin-top: 56px; }
+.iho-news-back--top { margin: 0 0 40px; padding-bottom: 0; border-bottom: 0; }
+.iho-news-body { width: 74.3%; margin: 52px 0 0 auto; }
+.iho-news-body > * + * { margin-top: 44px; }
+.iho-news-body > .iho-news-text + .iho-news-text { margin-top: 28px; }
+.iho-news-text h2 { margin: 0; font-family: "Source Sans 3", sans-serif; font-weight: 700; font-size: 15px; line-height: 1.75; color: #2c2920; }
+.iho-news-text p { margin: 0; font-family: "Source Sans 3", sans-serif; font-size: 15px; line-height: 1.75; color: #5a554b; white-space: pre-line; }
+.iho-news-text p + p { margin-top: 26px; }
+.iho-news-figure { margin-left: 0; margin-right: 0; margin-bottom: 0; background: #e6e1d7; }
+.iho-news-figure img { width: 100%; height: auto; display: block; }
+.iho-news-quote { margin-left: 0; margin-right: 0; margin-bottom: 0; padding: 26px 40px 26px 24px; background: #8a8478; color: #fff; }
+.iho-news-quote p { margin: 0; padding-left: 20px; border-left: 1px solid rgba(255, 255, 255, 0.6); font-family: "Source Sans 3", sans-serif; font-size: 15px; line-height: 1.75; white-space: pre-line; }
+.iho-news-related { margin-top: 104px; }
+@media (max-width: 1024px) {
+  .iho-news-featured { gap: 40px; }
+  .iho-news-card { grid-template-columns: 150px minmax(0, 1fr); gap: 20px; }
+  .iho-news-card__body { padding-top: 12px; }
+  .iho-news-body { width: 100%; }
+}
+@media (max-width: 768px) {
+  .iho-news-wrap { padding-left: 20px; padding-right: 20px; }
+  .iho-news-hero__inner { display: block; }
+  .iho-news-hero__intro { margin-top: 28px; }
+  .iho-news-list { padding-top: 56px; padding-bottom: 48px; }
+  .iho-news-list--bare { padding-top: 88px; }
+  .iho-news-featured { grid-template-columns: 1fr; gap: 24px; }
+  .iho-news-featured > div { padding-top: 0; }
+  .iho-news-section, .iho-news-featured + .iho-news-section { padding-top: 72px; }
+  .iho-news-section__head h2 { font-size: 30px; }
+  .iho-news-grid { grid-template-columns: 1fr; gap: 32px; margin-top: 32px; }
+  .iho-news-card { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; }
+  .iho-news-card__body { max-width: none; padding-top: 0; }
+  .iho-news-card h3 { margin-top: 12px; font-size: 21px; }
+  .iho-news-strip > div { padding: 16px 20px; justify-content: flex-start; }
+  .iho-news-close { display: block; padding: 72px 20px 80px; }
+  .iho-news-close .iho-btn { margin-top: 26px; }
+  .iho-news-article { padding-top: 88px; padding-bottom: 80px; }
+  .iho-news-article__cover { margin-top: 28px; aspect-ratio: 4 / 3; }
+  .iho-news-back { margin-top: 48px; }
+  .iho-news-body { margin-top: 36px; }
+  .iho-news-body > * + * { margin-top: 32px; }
+  .iho-news-quote { padding: 22px 20px 22px 18px; }
+  .iho-news-quote p { padding-left: 16px; }
+  .iho-news-related { margin-top: 72px; }
+}

@@ -30,6 +30,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         items: [
           ...(atLeast(role, 'admin') ? [{ href: '/admin/content', label: 'Contenido' }] : []),
           { href: '/admin/events', label: 'Eventos' },
+          { href: '/admin/news', label: 'Noticias' },
           { href: '/admin/projects', label: 'Proyectos' },
         ],
       },
@@ -67,6 +68,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       items: [
         { href: '/admin/global/brands', label: 'Marcas' },
         { href: '/admin/global/designers', label: 'Diseñadores' },
+        { href: '/admin/global/news-categories', label: 'Categorías de noticias' },
         ...(session.isSuperAdmin
           ? [
               { href: '/admin/global/countries', label: 'Países' },

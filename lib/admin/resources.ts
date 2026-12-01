@@ -10,10 +10,18 @@ import type { CountryRole } from './roles'
 export type TableName = keyof Database['public']['Tables']
 export type MediaKind = Database['public']['Enums']['media_kind']
 export type Option = { value: string; label: string }
-export type ReferenceSource = 'brands' | 'designers' | 'business_lines' | 'sectors' | 'products' | 'catalog_brands'
+export type ReferenceSource = 'brands' | 'designers' | 'business_lines' | 'sectors' | 'products' | 'catalog_brands' | 'news_categories'
 export type Bridge = { table: TableName; selfKey: string; otherKey: string }
 
-type FieldBase = { name: string; label: string; required?: boolean; help?: string; wide?: boolean }
+type FieldBase = {
+  name: string
+  label: string
+  required?: boolean
+  /** Required only while this other field is empty. */
+  requiredUnless?: string
+  help?: string
+  wide?: boolean
+}
 export type Field =
   | (FieldBase & { type: 'text' | 'textarea' | 'url' | 'email' | 'slug'; i18n?: boolean; max?: number; rows?: number })
   | (FieldBase & { type: 'number'; min?: number; max?: number; decimals?: boolean })
@@ -47,7 +55,7 @@ export type ResourceConfig = {
   columns: Column[]
   order: { column: string; ascending: boolean }[]
   section?: CountrySection
-  globalTag?: 'countries' | 'taxonomies' | 'brands' | 'designers' | 'products' | 'site'
+  globalTag?: 'countries' | 'taxonomies' | 'brands' | 'designers' | 'products' | 'site' | 'newsCategories'
   /** A single row: one per country keyed by country_code (country scope), or `SITE_SETTINGS_ID` (global scope). */
   singleton?: boolean
   /** Update creates the row when it does not exist yet (static page heroes). */
@@ -57,7 +65,7 @@ export type ResourceConfig = {
   /** The primary key is typed by the user on creation (countries.code). */
   pkInput?: boolean
   /** Localized public route used by "Ver en el sitio" / preview. */
-  publicPath?: '/events/[slug]' | '/projects/[slug]' | '/brands/[slug]' | '/designers/[slug]' | '/products/[slug]' | '/solutions/[businessLine]' | '/spaces/[sector]' | '/'
+  publicPath?: '/events/[slug]' | '/news/[slug]' | '/projects/[slug]' | '/brands/[slug]' | '/designers/[slug]' | '/products/[slug]' | '/solutions/[businessLine]' | '/spaces/[sector]' | '/'
   /** Datetime fields are entered in this row field's timezone (falls back to the country timezone). */
   timezoneField?: string
 }
@@ -228,6 +236,76 @@ const events: ResourceConfig = {
     STATUS_COLUMN,
   ],
   order: [{ column: 'starts_at', ascending: false }],
+}
+
+const news: ResourceConfig = {
+  key: 'news',
+  table: 'news_articles',
+  scope: 'country',
+  pk: 'id',
+  title: 'Noticias',
+  singular: 'artículo',
+  description: 'Artículos de este país y enlaces a artículos de otros sitios. El cuerpo de un artículo se arma por bloques debajo del formulario, después de crearlo.',
+  writeRole: 'editor',
+  section: 'news',
+  publicPath: '/news/[slug]',
+  fields: [
+    { name: 'title', label: 'Título', type: 'text', i18n: true, required: true, max: 200 },
+    {
+      name: 'external_url',
+      label: 'Enlace externo',
+      type: 'url',
+      wide: true,
+      help: 'Solo para una noticia publicada en otro sitio. Con enlace, la tarjeta abre esa página en una ventana nueva y la noticia no tiene página propia: bastan el título, la portada y la categoría.',
+    },
+    {
+      name: 'slug',
+      label: 'Slug en español (URL)',
+      type: 'slug',
+      requiredUnless: 'external_url',
+      help: 'Obligatorio en un artículo propio. Un enlace externo no lo usa.',
+    },
+    { name: 'slug_en', label: 'Slug en inglés (URL)', type: 'slug', help: 'Opcional. Si queda vacío, la versión en inglés usa el slug en español.' },
+    { name: 'status', label: 'Estado', type: 'select', options: STATUS_OPTIONS, required: true },
+    {
+      name: 'published_at',
+      label: 'Fecha de publicación',
+      type: 'datetime',
+      required: true,
+      help: 'Se muestra en el artículo y ordena el listado. Un borrador no se publica aunque la fecha ya haya pasado.',
+    },
+    { name: 'category_id', label: 'Categoría', type: 'reference', source: 'news_categories', required: true },
+    {
+      name: 'business_line_id',
+      label: 'Solución',
+      type: 'reference',
+      source: 'business_lines',
+      help: 'Opcional. Es la etiqueta de la tarjeta en los listados. Sin solución, la tarjeta muestra la categoría.',
+    },
+    {
+      name: 'is_featured',
+      label: 'Destacada',
+      type: 'boolean',
+      help: 'La destacada más reciente abre el listado. Sin ninguna destacada, abre la noticia más reciente.',
+    },
+    { name: 'cover_media_id', label: 'Portada', type: 'media', kind: 'generic' },
+    {
+      name: 'summary',
+      label: 'Bajada',
+      type: 'textarea',
+      i18n: true,
+      max: 600,
+      rows: 4,
+      help: 'Texto bajo el título y en las tarjetas del listado. Un salto de línea separa párrafos.',
+    },
+  ],
+  columns: [
+    { key: 'title_es', label: 'Título' },
+    { key: 'published_at', label: 'Fecha', format: 'datetime' },
+    { key: 'is_featured', label: 'Destacada', format: 'boolean' },
+    STATUS_COLUMN,
+  ],
+  order: [{ column: 'published_at', ascending: false }],
 }
 
 const projects: ResourceConfig = {
@@ -642,6 +720,30 @@ const designers: ResourceConfig = {
   order: [{ column: 'name', ascending: true }],
 }
 
+const newsCategories: ResourceConfig = {
+  key: 'news-categories',
+  table: 'news_categories',
+  scope: 'global',
+  pk: 'id',
+  title: 'Categorías de noticias',
+  singular: 'categoría',
+  description: 'Una sola lista para todos los países. Una categoría sale en el sitio de un país cuando tiene noticias publicadas ahí.',
+  globalWrite: 'catalog',
+  globalTag: 'newsCategories',
+  fields: [
+    { name: 'name', label: 'Nombre', type: 'text', i18n: true, required: true, max: 80 },
+    { name: 'slug', label: 'Slug en español (URL)', type: 'slug', required: true },
+    { name: 'slug_en', label: 'Slug en inglés (URL)', type: 'slug', help: 'Opcional. Si queda vacío, la versión en inglés usa el slug en español.' },
+    SORT_FIELD,
+  ],
+  columns: [
+    { key: 'name_es', label: 'Nombre' },
+    { key: 'slug', label: 'Slug' },
+    { key: 'sort', label: 'Orden', format: 'number' },
+  ],
+  order: [{ column: 'sort', ascending: true }],
+}
+
 const taxonomyFields = (coverLabel: string): Field[] => [
   { name: 'name', label: 'Nombre', type: 'text', i18n: true, required: true, max: 120 },
   { name: 'slug', label: 'Slug en español (URL)', type: 'slug', required: true },
@@ -766,6 +868,7 @@ const products: ResourceConfig = {
 
 export const RESOURCES = {
   events,
+  news,
   projects,
   socials,
   offices,
@@ -780,13 +883,14 @@ export const RESOURCES = {
   stats,
   brands,
   designers,
+  'news-categories': newsCategories,
   solutions,
   spaces,
 }
 export type ResourceKey = keyof typeof RESOURCES
 
-export const COUNTRY_RESOURCES: ResourceKey[] = ['events', 'projects', 'socials', 'offices', 'team', 'catalog-brands', 'products']
-export const GLOBAL_RESOURCES: ResourceKey[] = ['countries', 'stats', 'brands', 'designers', 'solutions', 'spaces']
+export const COUNTRY_RESOURCES: ResourceKey[] = ['events', 'news', 'projects', 'socials', 'offices', 'team', 'catalog-brands', 'products']
+export const GLOBAL_RESOURCES: ResourceKey[] = ['countries', 'stats', 'brands', 'designers', 'news-categories', 'solutions', 'spaces']
 
 /** Row key of a singleton resource. */
 export function singletonId(config: ResourceConfig, countryCode: string | null): string | null {
