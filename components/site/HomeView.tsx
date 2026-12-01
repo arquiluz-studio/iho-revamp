@@ -27,7 +27,7 @@ export function HomeView({ data, chrome, countryCode, solutionsHref }: { data: H
       )}
       <SectorStrip items={data.sectors} />
       <SolutionsGrid solutions={data.solutions} ctaHref={solutionsHref} background="#ffffff" />
-      <BrandsWall brands={data.brands} />
+      <BrandsWall brands={data.brands} ticker />
       <ProductsSlider products={data.products} />
       <EventsTimeline events={data.events} />
       <ProjectsGrid projects={data.projects} />

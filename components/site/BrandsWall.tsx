@@ -46,7 +46,7 @@ function BrandTicker({ brands }: { brands: BrandVM[] }) {
   )
 }
 
-/** Brands section. The home shows a grid of featured logos; `ticker` shows every brand passed in as moving rows. */
+/** Brands section. `ticker` shows the brands as moving rows; otherwise they sit in a grid. */
 export function BrandsWall({ brands, ticker = false }: { brands: BrandVM[]; ticker?: boolean }) {
   const t = useTranslations('home.brands')
   if (brands.length === 0) return null
