@@ -9,7 +9,8 @@ import { gifUrl, toImageVM, videoUrl, type ImageVariant, type MediaRef } from '@
 import { getCountryBrands, type CountryBrandRow } from '@/lib/queries/brands'
 import { formatPrice, getCatalog, type CatalogRow } from '@/lib/queries/catalog'
 import type { DesignerRow } from '@/lib/queries/designers'
-import { getEventBySlug, getEvents, type EventDetailRow, type EventListRow } from '@/lib/queries/events'
+import { publicRegistrationFromRow } from '@/lib/events/registration-config'
+import { getEventBySlug, getEventRegistrationPublic, getEvents, type EventDetailRow, type EventListRow } from '@/lib/queries/events'
 import { getProjects, type ProjectListRow } from '@/lib/queries/projects'
 import { getBusinessLines, getCountries, getOffices, getSectors, getSiteSettings, getTeam } from '@/lib/queries/site'
 import { buildAlternates } from '@/lib/seo'
@@ -404,6 +405,7 @@ export async function getEventDetailVM(country: CountryCode, locale: AppLocale, 
     })
   const enabled = event.registration_enabled && event.access_type !== 'invite_only'
   const closed = new Date(event.registration_closes_at ?? event.starts_at) < new Date()
+  const registrationForm = publicRegistrationFromRow(await getEventRegistrationPublic(event.id, country), locale)
   const url = String(buildAlternates({ href: { pathname: '/events/[slug]', params: { slug: localSlug(event, locale) } }, country, locale, availableIn: [country] }).canonical)
 
   return {
@@ -424,7 +426,7 @@ export async function getEventDetailVM(country: CountryCode, locale: AppLocale, 
     brands: event.brands.flatMap(b => (b.brand && b.brand.is_active ? [toBrandVM(b.brand, locale, paths)] : [])),
     designers: event.designers.map(d => toDesignerCardVM(d, locale, paths, year => td('born', { year }))),
     products: eventProducts(event, catalog).map(p => toProductCardVM(p, locale, country, paths)),
-    registration: { enabled, closed },
+    registration: { enabled, closed, ...registrationForm },
     icsHref: `/api/events/${event.id}/ics?lang=${locale}`,
     jsonLd: eventJsonLd(event, { title: base.title, description: t(event, 'summary', locale) || body.slice(0, 300), url, image: base.image }, country, countryRow?.currency ?? 'USD', enabled && !closed && !base.isPast),
   }

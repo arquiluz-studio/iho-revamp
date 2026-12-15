@@ -12,7 +12,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const { session, country } = await requireCountry('viewer')
   const { status } = await searchParams
   const supabase = await createSupabaseServerClient()
-
   let query = supabase.from('contact_leads').select(LEAD_SELECT).eq('country_code', country.code).order('created_at', { ascending: false }).limit(500)
   const statusFilter = Constants.public.Enums.lead_status.find(s => s === status)
   if (statusFilter) query = query.eq('status', statusFilter)
@@ -22,7 +21,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Leads"
-        description={`Contactos recibidos en el sitio de ${country.name_es}.`}
+        description={`Contactos recibidos en el sitio de ${country.name_es}. Al llegar uno, se envía al correo de leads de Correos.`}
         actions={
           <a
             className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium hover:bg-zinc-50"

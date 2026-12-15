@@ -67,6 +67,11 @@ export const COUNTRIES: Record<CountryCode, CountryConfig> = {
 
 export const HEADQUARTERS: CountryCode = 'mx'
 
+/** Office that executed a project: the admin country it was created under. */
+export function officeLabel(code: CountryCode, locale: AppLocale): string {
+  return `IHO ${COUNTRIES[code].name[locale]}`
+}
+
 export const COUNTRY_PREF_COOKIE = 'iho_country_pref'
 export const COUNTRY_OVERRIDE_COOKIE = 'iho_country_override'
 export const GEO_COOKIE = 'iho_geo'

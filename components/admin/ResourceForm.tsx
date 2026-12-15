@@ -10,6 +10,7 @@ import { buildSchema, type FormValues } from '@/lib/admin/form-schema'
 import type { AdminMedia } from '@/lib/admin/media'
 import { RESOURCES, fieldColumns, type Field, type MediaKind, type Option, type ResourceKey } from '@/lib/admin/resources'
 import { CtasEditor } from './CtasEditor'
+import { LocationFields } from './LocationFields'
 import { HeroSlidesEditor } from './HeroSlidesEditor'
 import { Dropdown, MultiDropdown } from './Dropdown'
 import { MediaThumb, UploadButton } from './MediaUpload'
@@ -147,8 +148,14 @@ export function ResourceForm({ resource, id, countryCode, initialValues, options
         <Card className="p-5">
           <div className={cn('grid gap-4 sm:grid-cols-2', tab !== 'general' && 'hidden')}>
             {general.map(field => (
-              <div key={field.name} className={cn((field.wide || field.type === 'textarea' || field.type === 'stats' || field.type === 'specs' || field.type === 'ctas' || field.type === 'slides') && 'sm:col-span-2')}>
-                {fieldColumns(field).length ? fieldColumns(field).map(c => renderField(field, c)) : renderField(field, field.name)}
+              <div key={field.name} className={cn((field.wide || field.type === 'textarea' || field.type === 'stats' || field.type === 'specs' || field.type === 'ctas' || field.type === 'slides' || field.type === 'geo') && 'sm:col-span-2')}>
+                {field.type === 'geo' ? (
+                  <LocationFields control={control} setValue={setValue} disabled={!canEdit} errors={errors} countryCode={countryCode} />
+                ) : fieldColumns(field).length ? (
+                  fieldColumns(field).map(c => renderField(field, c))
+                ) : (
+                  renderField(field, field.name)
+                )}
               </div>
             ))}
           </div>

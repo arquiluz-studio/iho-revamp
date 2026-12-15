@@ -36,6 +36,10 @@ insert into public.events (id, country_code, slug, title_es, starts_at, status) 
 insert into public.event_registrations (event_id, full_name, email, consent_privacy) values
   ('10000000-0000-4000-8000-000000000001', 'Ana MX', 'ana@test.iho', true);
 
+insert into public.event_registration_settings (event_id, password) values
+  ('10000000-0000-4000-8000-000000000001', 'invitados'),
+  ('10000000-0000-4000-8000-000000000002', 'borrador');
+
 insert into public.news_categories (id, slug, name_es) values
   ('40000000-0000-4000-8000-000000000001', 'test-category', 'Categoría de prueba');
 
@@ -73,6 +77,24 @@ begin
   end;
   if exists (select 1 from public.contact_leads) then raise exception 'anon: must not read leads'; end if;
   if exists (select 1 from public.event_registrations) then raise exception 'anon: must not read registrations'; end if;
+  if not exists (
+    select 1 from public.event_registration_settings
+    where event_id = '10000000-0000-4000-8000-000000000001' and password_required
+  ) then raise exception 'anon: should know a published event asks for a password'; end if;
+  if exists (
+    select 1 from public.event_registration_settings
+    where event_id = '10000000-0000-4000-8000-000000000002'
+  ) then raise exception 'anon: must not read draft registration settings'; end if;
+  begin
+    perform password from public.event_registration_settings limit 1;
+    raise exception 'anon: must not read the registration password';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform email_copy from public.event_registration_settings limit 1;
+    raise exception 'anon: must not read registration email html';
+  exception when insufficient_privilege then null;
+  end;
   if exists (select 1 from public.profiles) then raise exception 'anon: must not read profiles'; end if;
   begin
     insert into public.contact_leads (country_code, first_name, email) values ('mx', 'Spam', 'spam@test.iho');
@@ -99,6 +121,10 @@ begin
   if exists (select 1 from public.contact_leads where country_code = 'mx') then raise exception 'pa_editor: must not read mx leads'; end if;
   if not exists (select 1 from public.contact_leads where country_code = 'pa') then raise exception 'pa_editor: should read pa leads'; end if;
   if exists (select 1 from public.event_registrations) then raise exception 'pa_editor: must not read mx registrations'; end if;
+  if exists (
+    select 1 from public.event_registration_settings
+    where event_id = '10000000-0000-4000-8000-000000000001'
+  ) then raise exception 'pa_editor: must not read mx registration settings'; end if;
 
   update public.events set title_es = 'hacked' where slug = 'test-mx-published';
   get diagnostics n = row_count;
@@ -242,6 +268,12 @@ begin
   update public.event_registrations set status = 'confirmed';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'mx_editor: should update mx registrations'; end if;
+  if (select password from public.event_registration_settings where event_id = '10000000-0000-4000-8000-000000000001') is distinct from 'invitados' then
+    raise exception 'mx_editor: should read the registration password';
+  end if;
+  update public.event_registration_settings set show_companions = false where event_id = '10000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'mx_editor: should update registration settings'; end if;
   begin
     insert into public.country_settings (country_code) values ('mx');
     raise exception 'mx_editor: country settings require admin';
@@ -477,6 +509,96 @@ begin
   perform public.register_for_event('10000000-0000-4000-8000-0000000000aa', 'X', null, 'x@test.iho', '1', 'general', 0, 'es', false);
   raise exception 'anon: must not register directly';
 exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+-- lead inboxes: staff of the country can read; only admins can write; anon cannot --------------
+insert into public.business_lines (id, slug, name_es) values
+  ('50000000-0000-4000-8000-000000000001', 'test-line', 'Línea de prueba');
+insert into public.lead_inboxes (country_code, email) values
+  ('mx', 'leads-mx@test.iho'),
+  ('pa', 'leads-pa@test.iho');
+insert into public.solution_lead_inboxes (country_code, business_line_id, email) values
+  ('mx', '50000000-0000-4000-8000-000000000001', 'lighting-mx@test.iho');
+
+set local role anon;
+do $$
+begin
+  begin
+    if exists (select 1 from public.lead_inboxes) then raise exception 'anon: must not read lead inboxes'; end if;
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    if exists (select 1 from public.solution_lead_inboxes) then raise exception 'anon: must not read solution lead inboxes'; end if;
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000006","role":"authenticated"}', true);
+do $$
+begin
+  if exists (select 1 from public.lead_inboxes where country_code = 'mx') then raise exception 'pa_viewer: must not read mx lead inbox'; end if;
+  if not exists (select 1 from public.lead_inboxes where country_code = 'pa') then raise exception 'pa_viewer: should read pa lead inbox'; end if;
+  update public.lead_inboxes set email = 'changed@test.iho' where country_code = 'pa';
+  if (select email from public.lead_inboxes where country_code = 'pa') = 'changed@test.iho' then
+    raise exception 'pa_viewer: must not change the lead inbox';
+  end if;
+end $$;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
+do $$
+begin
+  if not exists (select 1 from public.solution_lead_inboxes where country_code = 'mx') then raise exception 'mx_editor: should read mx solution inbox'; end if;
+  update public.lead_inboxes set email = 'changed@test.iho' where country_code = 'mx';
+  if (select email from public.lead_inboxes where country_code = 'mx') = 'changed@test.iho' then
+    raise exception 'mx_editor: must not change the lead inbox';
+  end if;
+  update public.lead_inboxes set email = 'editor@test.iho' where country_code = 'pa';
+end $$;
+reset role;
+do $$
+begin
+  if (select email from public.lead_inboxes where country_code = 'pa') = 'editor@test.iho' then
+    raise exception 'mx_editor: must not write another country inbox';
+  end if;
+end $$;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+do $$
+begin
+  update public.lead_inboxes set email = 'mx-admin@test.iho' where country_code = 'mx';
+  if (select email from public.lead_inboxes where country_code = 'mx') <> 'mx-admin@test.iho' then
+    raise exception 'mx_admin: should update the mx lead inbox';
+  end if;
+  insert into public.solution_lead_inboxes (country_code, business_line_id, email)
+    values ('mx', '50000000-0000-4000-8000-000000000001', 'lighting-updated@test.iho')
+    on conflict (country_code, business_line_id) do update set email = excluded.email;
+  if not exists (
+    select 1 from public.solution_lead_inboxes
+    where country_code = 'mx' and email = 'lighting-updated@test.iho'
+  ) then
+    raise exception 'mx_admin: should update the solution inbox';
+  end if;
+  update public.lead_inboxes set email = 'from-mx@test.iho' where country_code = 'pa';
+end $$;
+reset role;
+do $$
+begin
+  if (select email from public.lead_inboxes where country_code = 'pa') = 'from-mx@test.iho' then
+    raise exception 'mx_admin: must not write the pa lead inbox';
+  end if;
+end $$;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+do $$
+begin
+  if exists (select 1 from public.lead_inboxes) then raise exception 'catalog_admin: must not read lead inboxes'; end if;
 end $$;
 reset role;
 

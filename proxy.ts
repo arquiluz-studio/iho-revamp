@@ -43,6 +43,24 @@ function resolveCountry(request: NextRequest, host: string): { country: CountryC
 
 const isAdminPath = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/')
 
+/** Deploy aliases (`*.vercel.app`) are not a public site. Production must send them to the country domain. */
+function isVercelAppHost(host: string): boolean {
+  return stripPort(host).endsWith('.vercel.app')
+}
+
+function redirectVercelAlias(request: NextRequest): NextResponse {
+  const { country } = resolveCountry(request, requestHost(request))
+  const destination = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, countryOrigin(country))
+  destination.searchParams.delete('country')
+  destination.searchParams.delete('geo')
+  return NextResponse.redirect(destination, 308)
+}
+
+function hideFromIndex(response: NextResponse): NextResponse {
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  return response
+}
+
 function handleAdmin(request: NextRequest): Promise<NextResponse> | NextResponse {
   const { pathname } = request.nextUrl
   if (pathname === '/robots.txt') {
@@ -61,11 +79,26 @@ export function proxy(request: NextRequest) {
 
   if (adminHost && stripPort(host) === stripPort(adminHost)) return handleAdmin(request)
 
+  // The production deployment is also reachable at *.vercel.app. That copy is what Google
+  // indexed for events (iho-revamp-one.vercel.app) instead of www.iho.com.mx. Send it to the
+  // country domain. Preview hosts stay up for review, but must not be indexed.
+  const onVercelAlias = isVercelAppHost(host)
+  const productionAlias = onVercelAlias && process.env.VERCEL_ENV === 'production'
+  const previewAlias = onVercelAlias && !productionAlias
+  const shield = (response: NextResponse) =>
+    previewAlias || (productionAlias && isAdminPath(pathname)) ? hideFromIndex(response) : response
+
+  if (productionAlias && !isAdminPath(pathname)) return redirectVercelAlias(request)
+
+  if (previewAlias && (pathname === '/robots.txt' || pathname === '/sitemap.xml')) {
+    return shield(new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } }))
+  }
+
   const onProductionDomain = isProductionDomain(host)
   if (isAdminPath(pathname)) {
     // The admin is only reachable through ADMIN_HOST in production; previews and localhost can use /admin directly.
     if (onProductionDomain) return NextResponse.rewrite(new URL('/__not-found', request.url))
-    return withRefreshedSession(request, () => NextResponse.next({ request }))
+    return withRefreshedSession(request, () => shield(NextResponse.next({ request })))
   }
 
   const { country, fromQuery } = resolveCountry(request, host)
@@ -89,7 +122,7 @@ export function proxy(request: NextRequest) {
       else target.searchParams.set('country', geo)
       target.searchParams.delete('geo')
     }
-    return NextResponse.redirect(target, 302)
+    return shield(NextResponse.redirect(target, 302))
   }
 
   let response: NextResponse
@@ -124,7 +157,7 @@ export function proxy(request: NextRequest) {
   if (request.cookies.get(GEO_COOKIE)?.value !== geoValue) {
     response.cookies.set(GEO_COOKIE, geoValue, { path: '/', maxAge: 60 * 60 * 24, sameSite: 'lax' })
   }
-  return response
+  return shield(response)
 }
 
 export const config = {

@@ -4,7 +4,8 @@ import { getTranslations } from 'next-intl/server'
 import { PhotoMosaic } from '@/components/site/PhotoMosaic'
 import { BrandLogos, Facts, PageHero, PageShell, ProjectCards, Prose, SectionHeading } from '@/components/site/pages/PageParts'
 import { innerChrome } from '@/components/site/SiteChrome'
-import { isCountryCode } from '@/config/countries'
+import { isCountryCode, officeLabel } from '@/config/countries'
+import { countryName, stateName } from '@/lib/geo/americas'
 import { localeHrefs, sitePaths } from '@/lib/content/paths'
 import { legacyMedia } from '@/lib/content/legacy-media'
 import { imageOf, playbackOf, toBrandVM, toProjectCardVM } from '@/lib/content/site'
@@ -77,6 +78,9 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
               { label: tp('client'), value: project.client_name },
               { label: tp('year'), value: project.year },
               { label: tp('city'), value: project.city },
+              { label: tp('state'), value: project.location_state_code && stateName(project.location_country_code, project.location_state_code) },
+              { label: tp('country'), value: countryName(project.location_country_code, locale) },
+              { label: tp('executedBy'), value: isCountryCode(project.country_code) ? officeLabel(project.country_code, locale) : null },
               { label: tp('sector'), value: project.sector && link(paths.space(localSlug(project.sector, locale)), t(project.sector, 'name', locale)) },
               {
                 label: tp('solutions'),

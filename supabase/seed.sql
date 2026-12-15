@@ -149,8 +149,8 @@ from (values
 where not exists (select 1 from public.team_members t where t.country_code = 'mx' and t.full_name = v.full_name);
 
 -- Projects (MX) ---------------------------------------------------------------
-insert into public.projects (country_code, slug, title_es, summary_es, sector_id, status, is_featured, sort)
-select 'mx', v.slug, v.title, v.summary, s.id, 'published', true, v.sort
+insert into public.projects (country_code, location_country_code, slug, title_es, summary_es, sector_id, status, is_featured, sort)
+select 'mx', 'mx', v.slug, v.title, v.summary, s.id, 'published', true, v.sort
 from (values
   ('entretenimiento-digital', 'EMPRESA DE ENTRETENIMIENTO DIGITAL', 'Equipamiento integral de un espacio dinámico y vanguardista.', 'workspace', 1),
   ('ecommerce', 'EMPRESA DE E-COMMERCE', 'Un proyecto con identidad cultural única.', 'workspace', 2),

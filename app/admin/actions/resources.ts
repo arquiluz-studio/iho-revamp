@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { slideMediaError } from '@/lib/admin/hero-slides'
+import { projectLocationError, type LocationInput } from '@/lib/admin/location'
 import { untypedFrom } from '@/lib/admin/data'
 import { buildSchema, toRow } from '@/lib/admin/form-schema'
 import { getResource, singletonId, type ResourceConfig } from '@/lib/admin/resources'
@@ -9,6 +10,18 @@ import { revalidateResource } from '@/lib/admin/revalidate'
 import { getAdminSession, hasRole, type AdminSession } from '@/lib/admin/session'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { EXPIRED, FORBIDDEN, dbError, type ActionResult } from './result'
+
+function locationInput(row: {
+  location_country_code?: unknown
+  location_state_code?: unknown
+  city?: unknown
+}): LocationInput {
+  return {
+    country: typeof row.location_country_code === 'string' ? row.location_country_code : '',
+    state: typeof row.location_state_code === 'string' ? row.location_state_code : null,
+    city: typeof row.city === 'string' ? row.city : null,
+  }
+}
 
 function canWrite(session: AdminSession, config: ResourceConfig, countryCode: string | null): boolean {
   if (config.scope === 'country') return Boolean(countryCode && hasRole(session, countryCode, config.writeRole ?? 'editor'))
@@ -40,8 +53,29 @@ export async function saveResource(
   const timezone = session.countries.find(c => c.code === countryCode)?.timezone ?? 'America/Mexico_City'
   const { row, bridges } = toRow(config, parsed.data, timezone)
   if (config.scope === 'country') row.country_code = countryCode
+  // Access, capacity and the registration window are edited on the event's registration tab.
+  // A new event starts open and with registration on, which is what that form used to send.
+  if (!id && config.key === 'events') {
+    row.access_type = 'open'
+    row.registration_enabled = true
+  }
 
   const supabase = await createSupabaseServerClient()
+  if (config.fields.some(field => field.type === 'geo') && countryCode) {
+    let previous: LocationInput | null = null
+    if (id) {
+      const existing = await supabase
+        .from('projects')
+        .select('location_country_code, location_state_code, city')
+        .eq('id', id)
+        .eq('country_code', countryCode)
+        .maybeSingle()
+      if (existing.error) return dbError(existing.error)
+      if (existing.data) previous = locationInput(existing.data)
+    }
+    const issue = projectLocationError(locationInput(row), previous)
+    if (issue) return { ok: false, error: issue.message, fieldErrors: { [issue.field]: [issue.message] } }
+  }
   const slides = config.fields.find(field => field.type === 'slides')
   if (slides && Array.isArray(row[slides.name])) {
     const mediaError = await slideMediaError(supabase, row[slides.name] as { kind: string; media_id: string }[])

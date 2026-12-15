@@ -23,7 +23,18 @@ export function EventView({ event, chrome, contactHref, privacyHref, register }:
       <EventFacts event={event} />
       <EventAbout event={event} />
       {showRegistration && (
-        <EventRegistration eventId={event.id} closed={event.registration.closed} privacyHref={privacyHref} action={register} />
+        <EventRegistration
+          eventId={event.id}
+          closed={event.registration.closed}
+          privacyHref={privacyHref}
+          action={register}
+          passwordRequired={event.registration.passwordRequired}
+          showPassType={event.registration.showPassType}
+          showCompanions={event.registration.showCompanions}
+          maxCompanions={event.registration.maxCompanions}
+          passTypes={event.registration.passTypes}
+          copy={event.registration.copy}
+        />
       )}
       <EventBrands brands={event.brands} />
       <EventDesigners designers={event.designers} />

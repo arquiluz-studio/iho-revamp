@@ -1,6 +1,7 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { z } from 'zod'
 import { SITE_PAGE_KEYS, type SitePageKey } from '@/lib/content/static-pages'
+import { AMERICAS_COUNTRY_CODES, statesOf } from '@/lib/geo/americas'
 import { fieldColumns, type Field, type ResourceConfig } from './resources'
 
 /**
@@ -154,6 +155,10 @@ function fieldSchema(field: Field, column: string, required: boolean): z.ZodType
       return z.array(ctaSchema).max(2)
     case 'slides':
       return z.array(slideSchema).max(20, 'Máximo 20 diapositivas')
+    case 'geo':
+      if (column === 'location_country_code') return z.enum(AMERICAS_COUNTRY_CODES, 'Requerido')
+      if (column === 'city') return z.string().trim().max(120)
+      return z.string().trim().max(8)
     default:
       return textSchema(field, required && column.endsWith('_en') === false)
   }
@@ -175,11 +180,18 @@ export function buildSchema(config: ResourceConfig) {
     schema = schema.extend({ [config.pk]: z.string().regex(/^[a-z]{2}$/, 'Dos letras minúsculas') })
   }
   const conditional = config.fields.flatMap(field => (field.requiredUnless ? [{ name: field.name, unless: field.requiredUnless }] : []))
-  if (!conditional.length) return schema
+  const hasGeo = config.fields.some(field => field.type === 'geo')
+  if (!conditional.length && !hasGeo) return schema
   const filled = (value: unknown) => typeof value === 'string' && value.trim() !== ''
   return schema.superRefine((values, ctx) => {
     for (const { name, unless } of conditional) {
       if (!filled(values[name]) && !filled(values[unless])) ctx.addIssue({ code: 'custom', path: [name], message: 'Requerido' })
+    }
+    if (!hasGeo) return
+    const country = typeof values.location_country_code === 'string' ? values.location_country_code : ''
+    const state = typeof values.location_state_code === 'string' ? values.location_state_code : ''
+    if (state && !statesOf(country).some(item => item.code === state)) {
+      ctx.addIssue({ code: 'custom', path: ['location_state_code'], message: 'Ese estado no pertenece al país.' })
     }
   })
 }

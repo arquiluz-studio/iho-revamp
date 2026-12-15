@@ -83,5 +83,18 @@ export async function getEventBySlug(country: string, slug: string, locale: AppL
   return pickBySlug(await eventsBySlug(country, slug), slug, locale)
 }
 
+/** Public registration config. The password and email HTML are not selected. */
+export function getEventRegistrationPublic(eventId: string, country: string) {
+  return cachedQuery(['event-registration-public', eventId], [cacheTags.event(eventId), cacheTags.country(country, 'events')], async ({ db }) => {
+    const result = await db
+      .from('event_registration_settings')
+      .select('password_required, show_pass_type, show_companions, max_companions, pass_types, form_copy')
+      .eq('event_id', eventId)
+      .maybeSingle()
+    if (result.error) throw new Error(`registration settings: ${result.error.message}`)
+    return result.data
+  })
+}
+
 export type EventDetailRow = NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>
 export type EventListRow = Awaited<ReturnType<typeof getEvents>>[number]

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { isCountryCode, isLocale } from '@/config/countries'
 import { DOWNLOAD_ACCESS_DAYS, DOWNLOAD_COOKIE, DOWNLOAD_FLAG_COOKIE, downloadHref } from '@/lib/downloads'
+import { notifyLead } from '@/lib/leads/notify'
 import { isRateLimited, verifyTurnstile } from '@/lib/security/spam'
 import { createSignedValue } from '@/lib/security/signed-cookie'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
@@ -45,6 +46,17 @@ export async function requestDownloadAccess(input: z.input<typeof schema>): Prom
     source_ref: data.mediaId,
   })
   if (error) return { ok: false, message: 'server' }
+
+  const { data: media } = await admin.from('media_assets').select('alt_es').eq('id', data.mediaId).maybeSingle()
+  await notifyLead(admin, {
+    countryCode: data.countryCode,
+    source: 'project_download',
+    name: data.fullName,
+    email: data.email,
+    company: data.company,
+    detailLabel: 'Archivo',
+    detail: media?.alt_es ?? null,
+  })
 
   const maxAge = DOWNLOAD_ACCESS_DAYS * 24 * 60 * 60
   const jar = await cookies()

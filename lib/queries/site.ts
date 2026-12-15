@@ -5,7 +5,7 @@ import { MEDIA_SELECT, type MediaRef } from '@/lib/media'
 import { cachedQuery, maybe, media, must } from './core'
 
 export function getCountries() {
-  return cachedQuery(['countries'], [cacheTags.countries], async ({ db }) =>
+  return cachedQuery(['countries', 'contact-email'], [cacheTags.countries], async ({ db }) =>
     must(
       await db
         .from('countries')

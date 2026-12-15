@@ -35,6 +35,7 @@ export type Field =
   | (FieldBase & { type: 'specs' })
   | (FieldBase & { type: 'ctas' })
   | (FieldBase & { type: 'slides' })
+  | (FieldBase & { type: 'geo' })
 
 export type ColumnFormat = 'text' | 'datetime' | 'status' | 'boolean' | 'number' | 'enum'
 export type Column = { key: string; label: string; format?: ColumnFormat; options?: Option[] }
@@ -160,10 +161,6 @@ const events: ResourceConfig = {
     },
     { name: 'is_online', label: 'Evento en línea', type: 'boolean' },
     { name: 'online_url', label: 'URL de transmisión', type: 'url' },
-    { name: 'access_type', label: 'Acceso', type: 'select', options: EVENT_ACCESS_OPTIONS, required: true },
-    { name: 'registration_enabled', label: 'Registro habilitado', type: 'boolean' },
-    { name: 'capacity', label: 'Cupo', type: 'number', min: 0, help: 'Vacío = sin límite. Al llenarse, los registros pasan a lista de espera.' },
-    { name: 'registration_closes_at', label: 'Cierre de registro', type: 'datetime' },
     { name: 'cover_media_id', label: 'Portada', type: 'media', kind: 'event_photo' },
     {
       name: 'about_title',
@@ -325,7 +322,7 @@ const projects: ResourceConfig = {
     { name: 'status', label: 'Estado', type: 'select', options: STATUS_OPTIONS, required: true },
     { name: 'is_featured', label: 'Destacado en home', type: 'boolean', help: 'La portada muestra hasta 6, en el orden de la lista. Las soluciones se marcan en esa misma lista.' },
     { name: 'client_name', label: 'Cliente', type: 'text', max: 200 },
-    { name: 'city', label: 'Ciudad', type: 'text', max: 120 },
+    { name: 'location', label: 'Ubicación', type: 'geo', wide: true },
     { name: 'year', label: 'Año', type: 'number', min: 1950, max: 2100 },
     { name: 'sector_id', label: 'Espacio', type: 'reference', source: 'sectors' },
     SORT_FIELD,
@@ -631,7 +628,7 @@ const countries: ResourceConfig = {
     { name: 'timezone', label: 'Zona horaria', type: 'select', options: TIMEZONE_OPTIONS, required: true },
     { name: 'phone', label: 'Teléfono', type: 'text', max: 60 },
     { name: 'whatsapp', label: 'WhatsApp', type: 'text', max: 60 },
-    { name: 'email', label: 'Email de contacto', type: 'email', help: 'Recibe las notificaciones de leads y registros.' },
+    { name: 'email', label: 'Email de contacto', type: 'email', help: 'Se publica en la página de contacto y recibe los leads. El equipo del país lo cambia en Correos.' },
     SORT_FIELD,
   ],
   columns: [
@@ -702,8 +699,14 @@ const designers: ResourceConfig = {
   fields: [
     { name: 'name', label: 'Nombre', type: 'text', required: true, max: 160, help: 'Ej. Achille Castiglioni, Patricia Urquiola o un estudio.' },
     { name: 'slug', label: 'Slug (URL)', type: 'slug', required: true },
-    { name: 'portrait_media_id', label: 'Retrato', type: 'media', kind: 'designer_photo' },
-    { name: 'cover_media_id', label: 'Imagen de portada (homenaje)', type: 'media', kind: 'hero' },
+    { name: 'portrait_media_id', label: 'Retrato', type: 'media', kind: 'designer_photo', help: 'Foto del diseñador. Sale en el directorio y junto a la biografía.' },
+    {
+      name: 'cover_media_id',
+      label: 'Imagen de portada (homenaje)',
+      type: 'media',
+      kind: 'hero',
+      help: 'Foto de fondo del hero de la ficha. Si queda vacía, el hero se publica sin imagen.',
+    },
     { name: 'nationality', label: 'Nacionalidad', type: 'text', i18n: true, max: 80 },
     { name: 'birth_year', label: 'Año de nacimiento', type: 'number', min: 1700, max: 2100 },
     { name: 'death_year', label: 'Año de fallecimiento', type: 'number', min: 1700, max: 2100 },
@@ -904,6 +907,7 @@ export function getResource(key: string): ResourceConfig | null {
 /** Database columns written by a field (i18n fields expand to `_es` / `_en`). */
 export function fieldColumns(field: Field): string[] {
   if (field.type === 'multi') return []
+  if (field.type === 'geo') return ['location_country_code', 'location_state_code', 'city']
   if ('i18n' in field && field.i18n) return [`${field.name}_es`, `${field.name}_en`]
   return [field.name]
 }
@@ -912,7 +916,7 @@ export function fieldColumns(field: Field): string[] {
 export function emptyValues(config: ResourceConfig): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   for (const field of config.fields) {
-    if (field.type === 'boolean') values[field.name] = ['is_active', 'is_published', 'registration_enabled', 'is_visible', 'hero_enabled'].includes(field.name)
+    if (field.type === 'boolean') values[field.name] = ['is_active', 'is_published', 'is_visible', 'hero_enabled'].includes(field.name)
     else if (field.type === 'multi' || field.type === 'stats' || field.type === 'specs' || field.type === 'ctas' || field.type === 'slides') values[field.name] = []
     else if (field.type === 'select') values[field.name] = field.required ? field.options[0]?.value ?? '' : ''
     else for (const column of fieldColumns(field)) values[column] = ''

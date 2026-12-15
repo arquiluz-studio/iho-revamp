@@ -88,17 +88,18 @@ export default async function DesignerPage({ params }: { params: Promise<Params>
   })
   const years = designerYears(designer, year => tp('born', { year }))
   const nationality = t(designer, 'nationality', locale)
-  const portrait = imageOrNull(designer.portrait ?? designer.cover, locale, designer.name, null, 'lg')
+  const cover = imageOrNull(designer.cover, locale, designer.name, null, 'lg')
+  const portrait = imageOrNull(designer.portrait, locale, designer.name, null, 'lg')
 
   return (
-    <PageShell chrome={chrome} hero={false}>
+    <PageShell chrome={chrome}>
       <DesignerProfile
-        designersHref={paths.designers}
-        designersLabel={tp('heading')}
+        heroLabel={tp('single')}
         name={designer.name}
-        kicker={[nationality, years].filter(Boolean).join(' · ') || tp('role')}
+        kicker={[nationality, years].filter(Boolean).join(' · ') || undefined}
         bio={paragraphs(t(designer, 'bio', locale))}
         website={designer.website_url ? { href: designer.website_url, label: hostOf(designer.website_url) } : null}
+        cover={cover ? { ...cover, color: null, placeholder: null } : null}
         portrait={portrait ? { ...portrait, color: null, placeholder: null } : null}
         photoPending={tp('photoPending')}
         exploreLabel={tp('explore')}

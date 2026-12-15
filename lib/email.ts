@@ -23,7 +23,7 @@ export function detailsText(title: string, rows: [string, string | null | undefi
  */
 export async function sendEmail(email: Email): Promise<boolean> {
   const key = process.env.RESEND_API_KEY
-  const from = process.env.EMAIL_FROM ?? 'Grupo IHO <no-reply@iho.com.mx>'
+  const from = process.env.EMAIL_FROM ?? 'Grupo IHO <no-reply@iho.com.pa>'
   if (!key) {
     console.info(`[email skipped: RESEND_API_KEY not set] ${email.subject} → ${[email.to].flat().join(', ')}`)
     return false
@@ -42,7 +42,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
   }
 }
 
-/** Inbox that receives a country's notifications: `countries.email`, else CONTACT_NOTIFY_EMAIL. */
+/** Inbox for a notice, else CONTACT_NOTIFY_EMAIL when the country has not set one. */
 export function notificationInbox(countryEmail: string | null | undefined): string | null {
   return countryEmail || process.env.CONTACT_NOTIFY_EMAIL || null
 }

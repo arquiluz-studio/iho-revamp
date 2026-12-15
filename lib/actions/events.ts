@@ -6,6 +6,9 @@ import { countryOrigin, isCountryCode, isLocale, type AppLocale } from '@/config
 import { longDate, timeRange, type Locale } from '@/lib/dates'
 import { detailsHtml, detailsText, notificationInbox, sendEmail } from '@/lib/email'
 import { plainTitle } from '@/lib/events/ics'
+import { applyEmailTemplate, emailHtmlToText, effectivePassTypes, passTypeLabel, type StoredRegistration } from '@/lib/events/registration-config'
+import { registrationNotice } from '@/lib/events/registration-notice'
+import { eventGateAllows, loadEventRegistration } from '@/lib/events/registration-gate'
 import { localSlug, t } from '@/lib/i18n-fields'
 import { isRateLimited, verifyTurnstile } from '@/lib/security/spam'
 import { buildAlternates } from '@/lib/seo'
@@ -20,8 +23,12 @@ const schema = z.object({
   company: optional(160),
   email: z.email().max(200),
   phone: z.string().trim().min(1).max(40),
-  passType: z.enum(['general', 'guided', 'press']).default('general'),
-  companions: z.coerce.number().int().min(0).max(2).default(0),
+  passType: z.string().trim().max(40).optional().default(''),
+  companions: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform(value => (value == null || value === '' ? 0 : Number(value)))
+    .pipe(z.number().int().min(0).max(10)),
   consentPrivacy: z.literal('on'),
   consentMarketing: z.string().optional().transform(v => v === 'on'),
   website: z.string().max(0).optional(),
@@ -56,6 +63,25 @@ export async function registerForEvent(formData: FormData): Promise<Registration
     return { ok: false, message: tc('genericError') }
   }
 
+  let settings: StoredRegistration
+  try {
+    const loaded = await loadEventRegistration(data.eventId)
+    if (!loaded) return { ok: false, message: tc('genericError') }
+    settings = loaded
+  } catch (error) {
+    console.error('[registration] settings failed', error)
+    return { ok: false, message: tc('genericError') }
+  }
+  const passes = effectivePassTypes(settings.passTypes)
+  let passType = data.passType
+  let companions = data.companions
+  if (settings.showPassType) {
+    if (!passes.some(pass => pass.key === passType)) return { ok: false, errors: { passType: tc('requiredField') }, message: tc('genericError') }
+  } else passType = ''
+  if (!settings.showCompanions) companions = 0
+  else if (companions > settings.maxCompanions) return { ok: false, errors: { companions: tc('requiredField') }, message: tc('genericError') }
+  if (!(await eventGateAllows(data.eventId, settings.password))) return { ok: false, message: tr('passwordRequired') }
+
   const admin = createSupabaseAdminClient()
   const { data: rows, error } = await admin.rpc('register_for_event', {
     p_event_id: data.eventId,
@@ -63,8 +89,8 @@ export async function registerForEvent(formData: FormData): Promise<Registration
     p_company: data.company as string,
     p_email: data.email,
     p_phone: data.phone,
-    p_pass_type: data.passType,
-    p_companions: data.companions,
+    p_pass_type: passType,
+    p_companions: companions,
     p_locale: data.locale,
     p_consent_marketing: data.consentMarketing,
   })
@@ -77,7 +103,7 @@ export async function registerForEvent(formData: FormData): Promise<Registration
   }
   const status = rows?.[0]?.registration_status === 'waitlist' ? 'waitlist' : 'confirmed'
 
-  await notify(admin, data, locale, status).catch(e => console.error('[registration] email failed', e))
+  await notify(admin, { ...data, passType, companions }, locale, status, settings).catch(e => console.error('[registration] email failed', e))
   return { ok: true, status }
 }
 
@@ -86,10 +112,11 @@ async function notify(
   data: z.infer<typeof schema>,
   locale: AppLocale,
   status: 'confirmed' | 'waitlist',
+  settings: StoredRegistration,
 ) {
   const { data: event } = await admin
     .from('events')
-    .select('id, slug, slug_en, country_code, title_es, title_en, starts_at, ends_at, timezone, venue_name, address, city, is_online, online_url, countries(email, name_es)')
+    .select('id, slug, slug_en, country_code, title_es, title_en, starts_at, ends_at, timezone, venue_name, address, city, is_online, online_url')
     .eq('id', data.eventId)
     .maybeSingle()
   if (!event || !isCountryCode(event.country_code)) return
@@ -104,33 +131,59 @@ async function notify(
   )
   const icsUrl = `${countryOrigin(event.country_code)}/api/events/${event.id}/ics?lang=${locale}`
 
-  const subject = te(status === 'waitlist' ? 'waitlistSubject' : 'confirmedSubject', { event: title })
-  const intro = te(status === 'waitlist' ? 'waitlistBody' : 'confirmedBody', { event: title })
-  const rows: [string, string | null][] = [
-    [te('when'), when],
-    [te('where'), where],
-    [te('details'), eventUrl],
-    ...(status === 'confirmed' ? ([[te('calendar'), icsUrl]] as [string, string][]) : []),
-  ]
-  const heading = `${te('greeting', { name: data.fullName })}\n${intro}`
-  await sendEmail({
-    to: data.email,
-    subject,
-    text: `${detailsText(heading, rows)}\n\n${te('signature')}`,
-    html: `${detailsHtml(heading, rows)}<p style="font-family:Arial,sans-serif;font-size:14px;color:#2c2920">${te('signature')}</p>`,
-  })
+  const custom = settings.emailCopy[locale]
+  const customHtml = status === 'waitlist' ? custom?.waitlistHtml : custom?.html
+  const customSubject = status === 'waitlist' ? custom?.waitlistSubject : custom?.subject
+  const passLabel = data.passType ? passTypeLabel(settings.passTypes, data.passType, locale) : null
+  const vars = {
+    name: data.fullName,
+    event: title,
+    when,
+    where: where ?? '',
+    event_url: eventUrl,
+    calendar_url: status === 'confirmed' ? icsUrl : '',
+    pass: passLabel ?? '',
+    companions: String(data.companions),
+  }
+  const subject = customSubject
+    ? applyEmailTemplate(customSubject, vars, false).replace(/[\r\n]/g, ' ')
+    : te(status === 'waitlist' ? 'waitlistSubject' : 'confirmedSubject', { event: title })
+  if (customHtml) {
+    const html = applyEmailTemplate(customHtml, vars)
+    await sendEmail({ to: data.email, subject, text: emailHtmlToText(html), html })
+  } else {
+    const intro = te(status === 'waitlist' ? 'waitlistBody' : 'confirmedBody', { event: title })
+    const rows: [string, string | null][] = [
+      [te('when'), when],
+      [te('where'), where],
+      [te('details'), eventUrl],
+      ...(status === 'confirmed' ? ([[te('calendar'), icsUrl]] as [string, string][]) : []),
+    ]
+    const heading = `${te('greeting', { name: data.fullName })}\n${intro}`
+    await sendEmail({
+      to: data.email,
+      subject,
+      text: `${detailsText(heading, rows)}\n\n${te('signature')}`,
+      html: `${detailsHtml(heading, rows)}<p style="font-family:Arial,sans-serif;font-size:14px;color:#2c2920">${te('signature')}</p>`,
+    })
+  }
 
-  const inbox = notificationInbox(event.countries?.email)
+  const { data: inboxRow, error: inboxError } = await admin.from('event_inboxes').select('email').eq('country_code', event.country_code).maybeSingle()
+  if (inboxError) console.error('[registration] inbox', inboxError.message)
+  const inbox = notificationInbox(inboxError ? null : inboxRow?.email)
   if (!inbox) return
-  const staffTitle = `${status === 'waitlist' ? 'Lista de espera' : 'Nuevo registro'} · ${plainTitle(event.title_es)}`
-  const staffRows: [string, string | null][] = [
-    ['Nombre', data.fullName],
-    ['Correo', data.email],
-    ['Teléfono', data.phone],
-    ['Empresa', data.company],
-    ['Pase', data.passType],
-    ['Acompañantes', String(data.companions)],
-    ['Estado', status === 'waitlist' ? 'Lista de espera' : 'Confirmado'],
-  ]
-  await sendEmail({ to: inbox, subject: staffTitle, text: detailsText(staffTitle, staffRows), html: detailsHtml(staffTitle, staffRows), replyTo: data.email })
+  const notice = registrationNotice({
+    event: plainTitle(event.title_es),
+    when,
+    where,
+    eventUrl,
+    name: data.fullName,
+    email: data.email,
+    phone: data.phone,
+    company: data.company,
+    pass: passLabel,
+    companions: data.companions,
+    waitlist: status === 'waitlist',
+  })
+  await sendEmail({ to: inbox, subject: notice.subject, text: notice.text, html: notice.html, replyTo: data.email })
 }

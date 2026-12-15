@@ -1,7 +1,7 @@
 'use server'
 import { z } from 'zod'
-import { COUNTRIES, isCountryCode, isLocale } from '@/config/countries'
-import { detailsHtml, detailsText, notificationInbox, sendEmail } from '@/lib/email'
+import { isCountryCode, isLocale } from '@/config/countries'
+import { notifyLead } from '@/lib/leads/notify'
 import { isRateLimited, verifyTurnstile } from '@/lib/security/spam'
 import { createSupabaseAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 
@@ -44,6 +44,11 @@ export async function submitContact(input: ContactInput): Promise<ContactResult>
   }
 
   const admin = createSupabaseAdminClient()
+  const isInquiry = data.source === 'product_inquiry'
+  const product =
+    isInquiry && data.sourceRef
+      ? (await admin.from('products').select('name_es, slug, business_line_id').eq('id', data.sourceRef).maybeSingle()).data
+      : null
   const { error } = await admin.from('contact_leads').insert({
     country_code: data.countryCode,
     locale: data.locale,
@@ -53,6 +58,7 @@ export async function submitContact(input: ContactInput): Promise<ContactResult>
     phone: data.phone,
     company: data.company,
     message: data.message,
+    business_line_id: product?.business_line_id ?? null,
     source: data.source,
     source_ref: data.sourceRef ?? null,
     consent_marketing: data.consentMarketing ?? false,
@@ -62,23 +68,17 @@ export async function submitContact(input: ContactInput): Promise<ContactResult>
     return { ok: false, message: 'server' }
   }
 
-  const { data: country } = await admin.from('countries').select('email').eq('code', data.countryCode).maybeSingle()
-  const inbox = notificationInbox(country?.email)
-  if (inbox) {
-    const isInquiry = data.source === 'product_inquiry'
-    const product =
-      isInquiry && data.sourceRef ? (await admin.from('products').select('name_es, slug').eq('id', data.sourceRef).maybeSingle()).data : null
-    const title = `${isInquiry ? 'Nueva cotización' : 'Nuevo contacto'} · IHO ${COUNTRIES[data.countryCode as keyof typeof COUNTRIES].name.es}`
-    const rows: [string, string | null][] = [
-      ['Producto', product ? `${product.name_es} (${product.slug})` : null],
-      ['Nombre', [data.firstName, data.lastName].filter(Boolean).join(' ')],
-      ['Correo', data.email],
-      ['Teléfono', data.phone],
-      ['Empresa', data.company],
-      ['Origen', isInquiry ? 'Cotización de producto' : 'Formulario de contacto'],
-      ['Mensaje', data.message],
-    ]
-    await sendEmail({ to: inbox, subject: title, text: detailsText(title, rows), html: detailsHtml(title, rows), replyTo: data.email })
-  }
+  await notifyLead(admin, {
+    countryCode: data.countryCode,
+    businessLineId: product?.business_line_id,
+    source: data.source,
+    name: [data.firstName, data.lastName].filter(Boolean).join(' '),
+    email: data.email,
+    phone: data.phone,
+    company: data.company,
+    message: data.message,
+    detailLabel: 'Producto',
+    detail: product ? `${product.name_es} (${product.slug})` : null,
+  })
   return { ok: true }
 }

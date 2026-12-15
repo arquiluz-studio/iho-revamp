@@ -92,7 +92,7 @@ export default async function DashboardPage() {
                         {event.city && ` · ${event.city}`}
                       </p>
                     </div>
-                    <Link href={`/admin/registrations/${event.id}`} className="text-xs text-zinc-600 hover:underline">
+                    <Link href={`/admin/events/${event.id}?panel=registros`} className="text-xs text-zinc-600 hover:underline">
                       {count}
                       {event.capacity ? `/${event.capacity}` : ''} registros
                     </Link>
@@ -145,7 +145,7 @@ export default async function DashboardPage() {
                       {r.full_name}
                       {r.company && <span className="font-normal text-zinc-500"> · {r.company}</span>}
                     </p>
-                    <Link href={`/admin/registrations/${r.event_id}`} className="block truncate text-xs text-zinc-500 hover:underline">
+                    <Link href={`/admin/events/${r.event_id}?panel=registros`} className="block truncate text-xs text-zinc-500 hover:underline">
                       {r.events.title_es} · {formatDateTime(r.created_at, country.timezone)}
                     </Link>
                   </div>

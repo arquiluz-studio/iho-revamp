@@ -5,7 +5,7 @@ import { pickBySlug, SLUG_PATTERN } from '@/lib/i18n-fields'
 import { MEDIA_SELECT } from '@/lib/media'
 import { cachedQuery, media, must, visibleStatuses } from './core'
 
-const PROJECT_LIST_SELECT = `id, slug, slug_en, title_es, title_en, summary_es, summary_en, client_name, city, year, is_featured, sort, published_at,
+const PROJECT_LIST_SELECT = `id, slug, slug_en, title_es, title_en, summary_es, summary_en, client_name, city, location_country_code, location_state_code, year, is_featured, sort, published_at,
   cover:${media('projects_cover_media_id_fkey')},
   sector:sectors(id, slug, slug_en, name_es, name_en),
   business_lines:project_business_lines(is_featured, business_line:business_lines(id, slug, slug_en, name_es, name_en)),

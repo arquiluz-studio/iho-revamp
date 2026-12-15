@@ -41,7 +41,7 @@ export default async function ContactPage({ params }: { params: Promise<SitePara
         {channels.length > 0 && (
           <div style={{ display: 'flex', gap: 40, flexWrap: 'wrap', marginTop: 32 }}>
             {channels.map(c => (
-              <a key={c.label} href={c.href} style={{ color: '#fff', textDecoration: 'none' }}>
+              <a key={c.href} href={c.href} style={{ color: '#fff', textDecoration: 'none' }}>
                 <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '1.2px', color: 'rgba(255,255,255,0.6)', marginBottom: 6, textTransform: 'uppercase' }}>{c.label}</div>
                 <div style={{ fontFamily: SANS, fontSize: 18 }}>{c.value}</div>
               </a>

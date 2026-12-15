@@ -14,6 +14,8 @@ import { previewUrl, publicUrl } from '@/lib/admin/public-url'
 import { hasRole, requireAdminSession, type AdminSession } from '@/lib/admin/session'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { AgendaEditor } from './AgendaEditor'
+import { EventWorkspace, type EventPanel } from './EventWorkspace'
+import { RegistrationPasswordBanner, RegistrationSettingsEditor } from './RegistrationSettingsEditor'
 import { ProductExtras } from './catalog/CatalogExtras'
 import { formatDateTime } from '@/lib/admin/format'
 import { isPastDate } from '@/lib/dates'
@@ -29,7 +31,10 @@ import { SolutionPageEditor } from './SolutionPageEditor'
 import { SolutionSocialCountryForm } from './SolutionSocialCountryForm'
 import { SpacePageEditor } from './SpacePageEditor'
 import { SolutionFitEditor, type SolutionSpaceRow } from './SolutionSpacesEditor'
-import { ButtonLink, Notice, PageHeader, cn } from './ui'
+import { ButtonLink, Card, Notice, PageHeader, buttonClass, cn } from './ui'
+import { RegistrationsTable } from '@/app/admin/(panel)/registrations/[eventId]/RegistrationsTable'
+import { parseStoredRegistration, passTypeLabel } from '@/lib/events/registration-config'
+import type { Database } from '@/lib/supabase/database.types'
 
 type AnyRow = Record<string, unknown>
 
@@ -142,11 +147,13 @@ export async function ResourceEditPage({
   config,
   id,
   basePath,
+  panel,
 }: {
   resource: ResourceKey
   config: ResourceConfig
   id: string | null
   basePath: string
+  panel?: string
 }) {
   const session = await requireAdminSession()
   const { countryCode, canRead, canWrite, timezone } = access(session, config)
@@ -158,6 +165,7 @@ export async function ResourceEditPage({
   const initialValues = row ? toFormValues(config, row, record!.bridges, timezone) : emptyValues(config)
   // A new article starts dated now, in the country's time zone; the editor can change it.
   if (!row && resource === 'news') initialValues.published_at = formatInTimeZone(new Date(), timezone, "yyyy-MM-dd'T'HH:mm")
+  if (!row && resource === 'projects' && countryCode) initialValues.location_country_code = countryCode
   const [options, media] = await Promise.all([loadOptions(config, countryCode), loadMedia(mediaIdsOf(config, row))])
 
   const siteCountry = countryCode ?? session.activeCountry?.code ?? 'mx'
@@ -179,11 +187,6 @@ export async function ResourceEditPage({
           Vista previa del borrador ↗
         </a>
       )}
-      {resource === 'events' && id && (
-        <a className="block font-medium text-zinc-900 underline" href={`/admin/registrations/${id}`}>
-          Registros del evento →
-        </a>
-      )}
       {row?.updated_at ? <p>Última edición: {formatDateTime(row.updated_at, timezone)}</p> : null}
     </div>
   )
@@ -200,6 +203,24 @@ export async function ResourceEditPage({
           : `${config.title} · ${session.activeCountry?.name_es ?? ''}`
         : String(row?.title_es ?? row?.name ?? row?.name_es ?? row?.full_name ?? row?.city ?? row?.platform ?? config.singular)
       : `Nuevo ${config.singular}`
+
+  const eventPanel: EventPanel = panel === 'registros' || panel === 'configuracion' ? panel : 'evento'
+  const registration = resource === 'events' && id && row ? await loadEventRegistration(id, row, timezone) : null
+
+  const form = (
+    <ResourceForm
+      resource={resource}
+      id={config.singleton ? singletonId(config, countryCode) : id}
+      countryCode={countryCode}
+      initialValues={initialValues}
+      options={options}
+      media={media}
+      canEdit={canWrite}
+      canDelete={!config.singleton && !config.upsert}
+      basePath={basePath}
+      aside={aside}
+    />
+  )
 
   return (
     <>
@@ -224,21 +245,49 @@ export async function ResourceEditPage({
             : 'Aún no hay hero de este país. Lo que dejes vacío no aparece en el sitio.'}
         </Notice>
       )}
-      <ResourceForm
-        resource={resource}
-        id={config.singleton ? singletonId(config, countryCode) : id}
-        countryCode={countryCode}
-        initialValues={initialValues}
-        options={options}
-        media={media}
-        canEdit={canWrite}
-        canDelete={!config.singleton && !config.upsert}
-        basePath={basePath}
-        aside={aside}
-      />
-      {id && countryCode && (resource === 'events' || resource === 'projects') && (
+      {registration && id && countryCode ? (
+        <EventWorkspace
+          initial={eventPanel}
+          registrationCount={registration.registeredCount}
+          event={
+            <>
+              {form}
+              <div className="mt-6 space-y-6 lg:max-w-[calc(100%-304px)]">
+                <ContentExtras owner="event" id={id} countryCode={countryCode} coverId={(row?.cover_media_id as string) ?? null} canEdit={canWrite} />
+              </div>
+            </>
+          }
+          registrations={
+            <EventRegistrations
+              eventId={id}
+              rows={registration.rows}
+              timeZone={registration.timeZone}
+              password={registration.settings.password}
+              passLabels={registration.passLabels}
+              passCounts={registration.passCounts}
+              stats={registration.stats}
+              canEdit={canWrite}
+              canDelete={hasRole(session, countryCode, 'admin')}
+            />
+          }
+          settings={
+            <RegistrationSettingsEditor
+              eventId={id}
+              canEdit={canWrite}
+              accessType={registration.accessType}
+              registrationEnabled={registration.registrationEnabled}
+              capacity={registration.capacityText}
+              closesAt={registration.closesAt}
+              initial={registration.settings}
+            />
+          }
+        />
+      ) : (
+        form
+      )}
+      {id && countryCode && resource === 'projects' && (
         <div className="mt-6 space-y-6 lg:max-w-[calc(100%-304px)]">
-          <ContentExtras owner={resource === 'events' ? 'event' : 'project'} id={id} countryCode={countryCode} coverId={(row?.cover_media_id as string) ?? null} canEdit={canWrite} />
+          <ContentExtras owner="project" id={id} countryCode={countryCode} coverId={(row?.cover_media_id as string) ?? null} canEdit={canWrite} />
         </div>
       )}
       {id && countryCode && resource === 'news' && (
@@ -271,6 +320,111 @@ export async function ResourceEditPage({
           <SolutionFits owner="spaces" id={id} canEdit={canWrite} />
         </div>
       )}
+    </>
+  )
+}
+
+type AccessType = Database['public']['Enums']['event_access']
+
+async function loadEventRegistration(id: string, row: AnyRow, fallbackTimezone: string) {
+  const supabase = await createSupabaseServerClient()
+  const [{ data: registrations }, { data: settingsRow }] = await Promise.all([
+    supabase
+      .from('event_registrations')
+      .select('id, full_name, company, email, phone, pass_type, companions, status, checked_in_at, created_at, consent_marketing')
+      .eq('event_id', id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('event_registration_settings')
+      .select('password, show_pass_type, show_companions, max_companions, pass_types, form_copy, email_copy')
+      .eq('event_id', id)
+      .maybeSingle(),
+  ])
+  const settings = parseStoredRegistration(settingsRow)
+  const rows = registrations ?? []
+  const count = (status: string) => rows.filter(item => item.status === status).length
+  const seats = rows
+    .filter(item => item.status === 'confirmed' || item.status === 'attended' || item.status === 'pending')
+    .reduce((sum, item) => sum + 1 + (item.companions ?? 0), 0)
+  const capacity = typeof row.capacity === 'number' ? row.capacity : null
+  const timeZone = String(row.timezone || fallbackTimezone)
+  const access = row.access_type
+  const accessType: AccessType = access === 'open' || access === 'registration_required' || access === 'invite_only' ? access : 'open'
+  const passCounts = new Map<string, number>()
+  for (const item of rows) {
+    if (!item.pass_type || item.status === 'cancelled') continue
+    passCounts.set(item.pass_type, (passCounts.get(item.pass_type) ?? 0) + 1)
+  }
+  return {
+    settings,
+    rows,
+    timeZone,
+    capacity,
+    capacityText: capacity == null ? '' : String(capacity),
+    closesAt: row.registration_closes_at ? formatInTimeZone(String(row.registration_closes_at), timeZone, "yyyy-MM-dd'T'HH:mm") : '',
+    accessType,
+    registrationEnabled: row.registration_enabled === true,
+    registeredCount: rows.filter(item => item.status !== 'cancelled').length,
+    passLabels: Object.fromEntries(settings.passTypes.map(pass => [pass.key, passTypeLabel(settings.passTypes, pass.key, 'es')])),
+    passCounts: [...passCounts.entries()],
+    stats: [
+      ['Confirmados', count('confirmed') + count('attended')],
+      ['Asistieron', count('attended')],
+      ['Lista de espera', count('waitlist')],
+      ['Cancelados', count('cancelled')],
+      ['Lugares ocupados', capacity ? `${seats} / ${capacity}` : seats],
+    ] as const,
+  }
+}
+
+function EventRegistrations({
+  eventId,
+  rows,
+  timeZone,
+  password,
+  passLabels,
+  passCounts,
+  stats,
+  canEdit,
+  canDelete,
+}: {
+  eventId: string
+  rows: Awaited<ReturnType<typeof loadEventRegistration>>['rows']
+  timeZone: string
+  password: string | null
+  passLabels: Record<string, string>
+  passCounts: [string, number][]
+  stats: readonly (readonly [string, number | string])[]
+  canEdit: boolean
+  canDelete: boolean
+}) {
+  return (
+    <>
+      <div className="mb-4 flex justify-end">
+        <a className={buttonClass('outline')} href={`/admin/registrations/${eventId}/csv`}>
+          Exportar CSV
+        </a>
+      </div>
+      <RegistrationPasswordBanner password={password} />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {stats.map(([label, value]) => (
+          <Card key={label} className="px-4 py-3">
+            <p className="text-xs text-zinc-500">{label}</p>
+            <p className="text-lg font-semibold">{value}</p>
+          </Card>
+        ))}
+      </div>
+      {passCounts.length > 0 && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {passCounts.map(([key, count]) => (
+            <Card key={key} className="px-3 py-2">
+              <p className="text-xs text-zinc-500">{passLabels[key] ?? key}</p>
+              <p className="text-sm font-semibold">{count}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+      <RegistrationsTable rows={rows} timeZone={timeZone} canEdit={canEdit} canDelete={canDelete} passLabels={passLabels} />
     </>
   )
 }

@@ -49,6 +49,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       items: [
         { href: '/admin/team', label: 'Equipo' },
         ...(atLeast(role, 'admin') ? [{ href: '/admin/offices', label: 'Oficinas' }] : []),
+        { href: '/admin/emails', label: 'Correos' },
         { href: '/admin/socials', label: 'Redes sociales' },
       ],
     })

@@ -731,6 +731,35 @@ export type Database = {
           },
         ]
       }
+      event_inboxes: {
+        Row: {
+          country_code: string
+          created_at: string
+          email: string
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          email: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          email?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_inboxes_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: true
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       event_agenda_items: {
         Row: {
           created_at: string
@@ -965,6 +994,54 @@ export type Database = {
           },
         ]
       }
+      event_registration_settings: {
+        Row: {
+          created_at: string
+          email_copy: Json
+          event_id: string
+          form_copy: Json
+          max_companions: number
+          pass_types: Json
+          password: string | null
+          password_required: boolean
+          show_companions: boolean
+          show_pass_type: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email_copy?: Json
+          event_id: string
+          form_copy?: Json
+          max_companions?: number
+          pass_types?: Json
+          password?: string | null
+          show_companions?: boolean
+          show_pass_type?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email_copy?: Json
+          event_id?: string
+          form_copy?: Json
+          max_companions?: number
+          pass_types?: Json
+          password?: string | null
+          show_companions?: boolean
+          show_pass_type?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_registration_settings_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_registrations: {
         Row: {
           checked_in_at: string | null
@@ -1144,6 +1221,35 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "media_assets"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_inboxes: {
+        Row: {
+          country_code: string
+          created_at: string
+          email: string
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          email: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          email?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_inboxes_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: true
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -1844,6 +1950,8 @@ export type Database = {
           facts: Json
           id: string
           is_featured: boolean
+          location_country_code: string
+          location_state_code: string | null
           published_at: string | null
           sector_id: string | null
           slug: string
@@ -1868,6 +1976,8 @@ export type Database = {
           facts?: Json
           id?: string
           is_featured?: boolean
+          location_country_code: string
+          location_state_code?: string | null
           published_at?: string | null
           sector_id?: string | null
           slug: string
@@ -1892,6 +2002,8 @@ export type Database = {
           facts?: Json
           id?: string
           is_featured?: boolean
+          location_country_code?: string
+          location_state_code?: string | null
           published_at?: string | null
           sector_id?: string | null
           slug?: string
@@ -2140,6 +2252,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "social_accounts_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      solution_lead_inboxes: {
+        Row: {
+          business_line_id: string
+          country_code: string
+          created_at: string
+          email: string
+          updated_at: string
+        }
+        Insert: {
+          business_line_id: string
+          country_code: string
+          created_at?: string
+          email: string
+          updated_at?: string
+        }
+        Update: {
+          business_line_id?: string
+          country_code?: string
+          created_at?: string
+          email?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solution_lead_inboxes_business_line_id_fkey"
+            columns: ["business_line_id"]
+            isOneToOne: false
+            referencedRelation: "business_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solution_lead_inboxes_country_code_fkey"
             columns: ["country_code"]
             isOneToOne: false
             referencedRelation: "countries"

@@ -1,6 +1,8 @@
 // View models consumed by site components. Data sources (static content today,
 // Supabase queries later) map their rows into these shapes.
 
+import type { PublicRegistration } from '@/lib/events/registration-config'
+
 export type ImageVM = {
   src: string
   alt: string
@@ -56,10 +58,7 @@ export type EventDetailVM = EventVM & {
   brands: BrandVM[]
   designers: DesignerCardVM[]
   products: ProductCardVM[]
-  registration: {
-    enabled: boolean
-    closed: boolean
-  }
+  registration: PublicRegistration
   icsHref?: string
   jsonLd?: Record<string, unknown>
 }

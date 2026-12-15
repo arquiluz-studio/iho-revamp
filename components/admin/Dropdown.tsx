@@ -221,7 +221,13 @@ export function Dropdown({
   const [query, setQuery] = useState('')
   const all = emptyLabel !== undefined ? [{ value: '', label: emptyLabel }, ...options] : options
   const searchable = options.length > SEARCH_THRESHOLD
-  const visible = query ? all.filter(o => matches(o, query)) : all
+  // City lists run past a thousand names. Typing filters them; opening shows the current choice.
+  const queryFirst = options.length > 80
+  const visible = query
+    ? all.filter(o => matches(o, query))
+    : queryFirst
+      ? all.filter(o => o.value === '' || o.value === value)
+      : all
   const current = all.find(o => o.value === value)
 
   const close = () => {
@@ -238,7 +244,7 @@ export function Dropdown({
   const nav = useListNavigation(visible.length, open, pick, close)
   const toggle = () => {
     if (open) return close()
-    nav.setActive(Math.max(all.findIndex(o => o.value === value), 0))
+    nav.setActive(Math.max(visible.findIndex(o => o.value === value), 0))
     setOpen(true)
   }
 
@@ -274,6 +280,7 @@ export function Dropdown({
       </button>
       {open && (
         <Panel panelRef={panelRef} position={position} searchable={searchable} query={query} onQuery={setQuery} onKeyDown={nav.onKeyDown}>
+          {queryFirst && !query && <li className="px-2 py-1.5 text-xs text-zinc-400">Escribe para buscar</li>}
           {visible.map((option, index) => (
             <OptionRow
               key={option.value}
@@ -285,7 +292,9 @@ export function Dropdown({
               onHover={() => nav.setActive(index)}
             />
           ))}
-          {visible.length === 0 && <li className="px-2 py-1.5 text-xs text-zinc-400">Sin resultados</li>}
+          {visible.length === 0 && (
+            <li className="px-2 py-1.5 text-xs text-zinc-400">{queryFirst && !query ? 'Escribe para buscar' : 'Sin resultados'}</li>
+          )}
         </Panel>
       )}
     </>
