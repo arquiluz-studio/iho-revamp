@@ -1,10 +1,11 @@
 import { MediaImage } from '@/components/ui/MediaImage'
 import { RichText } from '@/components/ui/Section'
 import type { SolutionFollow } from '@/lib/content/solution-social'
-import type { ImageVM, NavLink } from '@/lib/types/site'
+import type { ImageVM, NavLink, TeamMemberVM } from '@/lib/types/site'
 import { HeroCtas } from './HeroCtas'
 import { Chips } from './pages/PageParts'
 import { SocialFollow } from './SocialFollow'
+import { TeamGrid } from './Team'
 
 type Shot = { title: string; text: string; image: ImageVM | null }
 
@@ -24,6 +25,7 @@ export type ArchitecturalStory = {
   spaces: { eyebrow: string; title: string; body: string[]; image: ImageVM | null } | null
   process: { eyebrow: string; title: string; intro: string[]; steps: { title: string; text: string }[] } | null
   quote: { text: string; attribution: string } | null
+  team: TeamMemberVM[]
   brands: { eyebrow: string; items: { name: string; href: string; image: ImageVM | null }[] } | null
   gallery: { eyebrow: string; items: { href: string; caption: string; text: string; image: ImageVM | null }[] }
   social: SolutionFollow | null
@@ -156,12 +158,15 @@ export function ArchitecturalView({ story }: { story: ArchitecturalStory }) {
         </section>
       )}
 
-      {story.quote && (
+      {(story.quote || story.team.length > 0) && (
         <figure className="iho-story-quote">
-          <blockquote>
-            <RichText text={story.quote.text} />
-          </blockquote>
-          {story.quote.attribution && <figcaption>{story.quote.attribution}</figcaption>}
+          {story.quote?.text && (
+            <blockquote>
+              <RichText text={story.quote.text} />
+            </blockquote>
+          )}
+          {story.quote?.attribution && <figcaption>{story.quote.attribution}</figcaption>}
+          <TeamGrid members={story.team} centered />
         </figure>
       )}
 

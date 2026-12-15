@@ -11,11 +11,14 @@ export function PageSourceSwitch({
   pageKey,
   usesGlobal,
   viewingGlobal,
+  locked = false,
 }: {
   countryCode: string
   pageKey: string
   usesGlobal: boolean
   viewingGlobal: boolean
+  /** The global page is required, so this country cannot publish its own. */
+  locked?: boolean
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +26,7 @@ export function PageSourceSwitch({
   const viewingIsLive = viewingGlobal === usesGlobal
 
   const activate = () => {
-    if (viewingIsLive || pending) return
+    if (locked || viewingIsLive || pending) return
     startTransition(async () => {
       setError(null)
       const result = await setPageSource(countryCode, pageKey, viewingGlobal)
@@ -47,20 +50,34 @@ export function PageSourceSwitch({
           ).map(([global, label]) => {
             const live = usesGlobal === global
             const open = viewingGlobal === global
+            const blocked = locked && !global
+            const className = cn(
+              'inline-flex h-9 items-center gap-2 px-3',
+              blocked
+                ? 'cursor-not-allowed bg-white text-zinc-400'
+                : open
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-700 hover:bg-zinc-50',
+            )
+            const mark = live && (
+              <span className={cn('size-2 shrink-0 rounded-full', open ? 'bg-emerald-400' : 'bg-emerald-500')} aria-hidden />
+            )
+            if (blocked) {
+              return (
+                <span key={label} className={className} aria-disabled="true">
+                  {label}
+                </span>
+              )
+            }
             return (
               <Link
                 key={label}
                 href={`/admin/content/${pageKey}?fuente=${global ? 'global' : 'pais'}`}
-                className={cn(
-                  'inline-flex h-9 items-center gap-2 px-3',
-                  open ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700 hover:bg-zinc-50',
-                )}
+                className={className}
                 aria-current={open ? 'page' : undefined}
                 aria-label={live ? `${label}, en uso` : label}
               >
-                {live && (
-                  <span className={cn('size-2 shrink-0 rounded-full', open ? 'bg-emerald-400' : 'bg-emerald-500')} aria-hidden />
-                )}
+                {mark}
                 {label}
               </Link>
             )
@@ -75,13 +92,13 @@ export function PageSourceSwitch({
             role="switch"
             aria-checked={viewingIsLive}
             aria-label={viewingIsLive ? 'Esta versión está activa' : 'Activar esta versión'}
-            disabled={pending}
+            disabled={pending || locked}
             onClick={activate}
             className={cn(
               'relative h-[30px] w-[52px] shrink-0 rounded-full transition-colors duration-200',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900',
               viewingIsLive ? 'bg-emerald-500' : 'bg-zinc-300 hover:bg-zinc-400',
-              pending && 'opacity-60',
+              (pending || locked) && 'cursor-not-allowed opacity-60',
             )}
           >
             <span
@@ -95,7 +112,11 @@ export function PageSourceSwitch({
         </div>
       </div>
       <p className="mt-2 text-xs text-zinc-500">
-        {viewingIsLive ? 'Esta versión es la que se publica.' : 'Estás viendo esta versión. Actívala para publicarla.'}
+        {locked
+          ? 'Esta página usa el contenido global en todos los países.'
+          : viewingIsLive
+            ? 'Esta versión es la que se publica.'
+            : 'Estás viendo esta versión. Actívala para publicarla.'}
       </p>
       {error && (
         <div className="mt-2">

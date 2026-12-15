@@ -17,8 +17,10 @@ export type ResolvedPageHero = {
   actions: HeroCtaVM[]
 }
 
-/** No choice row means the country publishes the global page. */
+/** No choice row means the country publishes the global page. A forced page always does. */
 export async function usesGlobalPage(country: CountryCode, page: SitePageKey) {
+  const site = await getSitePage(page)
+  if (site?.force_global) return true
   const choice = await getPageChoice(country, page)
   return choice?.uses_global !== false
 }

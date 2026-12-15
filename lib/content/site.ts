@@ -12,14 +12,14 @@ import type { DesignerRow } from '@/lib/queries/designers'
 import { publicRegistrationFromRow } from '@/lib/events/registration-config'
 import { getEventBySlug, getEventRegistrationPublic, getEvents, type EventDetailRow, type EventListRow } from '@/lib/queries/events'
 import { getProjects, type ProjectListRow } from '@/lib/queries/projects'
-import { getBusinessLines, getCountries, getOffices, getSectors, getSiteSettings, getTeam } from '@/lib/queries/site'
+import { getBusinessLines, getCountries, getGroupTeam, getOffices, getSectors, getSiteSettings, getTeam } from '@/lib/queries/site'
 import { buildAlternates } from '@/lib/seo'
-import type { Playback, SolutionCardVM, BrandVM, DesignerCardVM, EventDetailVM, EventVM, HomeVM, ImageVM, MapCountryVM, OfficeVM, ProductCardVM, ProjectCardVM, StatVM } from '@/lib/types/site'
+import type { Playback, SolutionCardVM, BrandVM, DesignerCardVM, EventDetailVM, EventVM, HomeVM, ImageVM, MapCountryVM, OfficeVM, ProductCardVM, ProjectCardVM, StatVM, TeamMemberVM } from '@/lib/types/site'
 import { cityChip, cityDisplay } from './cities'
 import { mapsHref } from './maps'
 import { resolveHomeSlides } from './hero-slides'
 import { legacyMedia } from './legacy-media'
-import { resolveHomeRecord } from './page-hero'
+import { resolveHomeRecord, usesGlobalPage } from './page-hero'
 import type { SitePaths } from './paths'
 
 const PLACEHOLDER_COLOR = '#d9d4ca'
@@ -241,27 +241,51 @@ export async function officesFor(current: CountryCode, locale: AppLocale): Promi
   }))
 }
 
+type TeamRow = Awaited<ReturnType<typeof getTeam>>[number]
+
+/** Portrait card used on Grupo IHO and on solution pages. */
+export function toTeamMemberVM(
+  member: Pick<TeamRow, 'full_name' | 'role_es' | 'role_en' | 'photo_position' | 'linkedin_url' | 'photo'>,
+  locale: AppLocale,
+): TeamMemberVM {
+  return {
+    name: member.full_name,
+    role: t(member, 'role', locale),
+    objectPosition: member.photo_position ?? undefined,
+    linkedin: member.linkedin_url,
+    photo: imageOf(member.photo, locale, member.full_name, legacyMedia.teamPhoto(member.full_name), 'md'),
+  }
+}
+
+/** Levels of a Grupo IHO page. Level 1 is the top. People in a level run left to right and wrap onto more photo lines. */
+function teamLevels(members: Awaited<ReturnType<typeof getGroupTeam>>, locale: AppLocale): TeamMemberVM[][] {
+  const levels: TeamMemberVM[][] = []
+  for (const member of members) {
+    const index = member.row - 1
+    while (levels.length <= index) levels.push([])
+    levels[index].push(toTeamMemberVM(member, locale))
+  }
+  return levels.filter(level => level.length > 0)
+}
+
 /** Group copy, map, every brand of the country, team and featured projects for the IHO Group page. */
 export async function getGroupVM(country: CountryCode, locale: AppLocale, paths: SitePaths) {
-  const [settings, members, countries, brands, projects] = await Promise.all([
+  const [settings, globalTeam, countryTeam, globalPage, countries, brands, projects] = await Promise.all([
     getSiteSettings(),
-    getTeam(country),
+    getGroupTeam('global'),
+    getGroupTeam(country),
+    usesGlobalPage(country, 'group'),
     mapCountries(locale),
     getCountryBrands(country),
     getProjects(country, { featured: true }),
   ])
+  const placed = globalPage && globalTeam.length > 0 ? globalTeam : countryTeam
   return {
     stats: toStats(settings?.stats, locale),
     mapCountries: countries,
     brands: brands.map(b => toBrandVM(b, locale, paths)),
     projects: projects.map(p => toProjectCardVM(p, locale, paths)),
-    team: members.map(m => ({
-      name: m.full_name,
-      role: t(m, 'role', locale),
-      objectPosition: m.photo_position ?? undefined,
-      linkedin: m.linkedin_url,
-      photo: imageOf(m.photo, locale, m.full_name, legacyMedia.teamPhoto(m.full_name), 'md'),
-    })),
+    teamLevels: teamLevels(placed, locale),
   }
 }
 

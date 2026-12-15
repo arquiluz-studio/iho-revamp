@@ -142,12 +142,15 @@ export function ProjectBrowser({ projects, offices, countries, states, cities, s
   const [solutionIds, setSolutionIds] = useState<Selection>([])
   const [open, setOpen] = useState<string | null>(null)
   const terms = fold(query.trim()).split(/\s+/).filter(Boolean)
+  const matchesSearch = (project: BrowserProject) => {
+    if (!terms.length) return true
+    const haystack = fold(project.keywords)
+    return terms.every(term => haystack.includes(term))
+  }
+  /** Counts follow the search, so a space with no matching projects shows 0. */
+  const counted = projects.filter(matchesSearch)
 
-  const visible = projects.filter(project => {
-    if (terms.length) {
-      const haystack = fold(project.keywords)
-      if (terms.some(term => !haystack.includes(term))) return false
-    }
+  const visible = counted.filter(project => {
     if (officeIds.length && !officeIds.includes(project.office)) return false
     if (countryIds.length && !countryIds.includes(project.locationCountry)) return false
     if (stateIds.length && (!project.locationState || !stateIds.includes(project.locationState))) return false
@@ -157,7 +160,7 @@ export function ProjectBrowser({ projects, offices, countries, states, cities, s
     return true
   })
 
-  const withCount = (options: Omit<Option, 'count'>[], match: (project: BrowserProject, id: string) => boolean, source: BrowserProject[] = projects): Option[] =>
+  const withCount = (options: Omit<Option, 'count'>[], match: (project: BrowserProject, id: string) => boolean, source: BrowserProject[] = counted): Option[] =>
     options.map(option => ({ ...option, count: source.filter(project => match(project, option.id)).length }))
 
   const countryOf = (stateId: string) => stateId.slice(0, stateId.indexOf(':'))
@@ -169,7 +172,7 @@ export function ProjectBrowser({ projects, offices, countries, states, cities, s
 
   const stateChoices = countryIds.length ? states.filter(state => countryIds.includes(countryOf(state.id))) : states
   const cityChoices = possibleCities(countryIds, stateIds)
-  const projectsInCountries = projects.filter(project => inCountries(project, countryIds))
+  const projectsInCountries = counted.filter(project => inCountries(project, countryIds))
   const projectsInStates = projectsInCountries.filter(project => inStates(project, stateIds))
 
   const chooseCountries = (next: Selection) => {

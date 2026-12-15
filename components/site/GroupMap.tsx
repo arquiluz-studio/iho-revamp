@@ -26,6 +26,7 @@ export function GroupMap({
   const present = new Set(countries.map(country => country.code))
   const [hover, setHover] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const [openCountries, setOpenCountries] = useState<Set<string>>(() => new Set())
   const activeId = hover ?? selected
   const activeCity = cities.find(city => city.id === activeId) ?? null
   const selectedCountry = countries.find(country => country.cities.some(city => city.id === activeId))?.code
@@ -34,6 +35,14 @@ export function GroupMap({
   const choose = (id: string) => {
     setHover(id)
     setSelected(id)
+  }
+  const toggleCountry = (code: string) => {
+    setOpenCountries(current => {
+      const next = new Set(current)
+      if (next.has(code)) next.delete(code)
+      else next.add(code)
+      return next
+    })
   }
 
   useEffect(() => {
@@ -52,20 +61,26 @@ export function GroupMap({
     <div className="iho-presence">
       <div className="iho-presence__list">
         <h3>{placesLabel}</h3>
-        {countries.map(country => (
-          <div key={country.code} className="iho-presence__block">
-            <p className="iho-presence__country">{country.name}</p>
-            <ul>
-              {country.cities.map(city => (
-                <li key={city.id}>
-                  <button type="button" data-presence-keep className={activeId === city.id ? 'iho-presence__city is-active' : 'iho-presence__city'} onMouseEnter={() => choose(city.id)} onMouseLeave={() => setHover(null)} onFocus={() => choose(city.id)} onClick={() => choose(city.id)}>
-                    {city.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {countries.map(country => {
+          const open = openCountries.has(country.code)
+          return (
+            <div key={country.code} className={open ? 'iho-presence__block is-open' : 'iho-presence__block'}>
+              <button type="button" className="iho-presence__toggle" aria-expanded={open} onClick={() => toggleCountry(country.code)}>
+                <span className="iho-presence__country">{country.name}</span>
+                <span className="iho-presence__plus" aria-hidden="true">{open ? '−' : '+'}</span>
+              </button>
+              <ul>
+                {country.cities.map(city => (
+                  <li key={city.id}>
+                    <button type="button" data-presence-keep className={activeId === city.id ? 'iho-presence__city is-active' : 'iho-presence__city'} onMouseEnter={() => choose(city.id)} onMouseLeave={() => setHover(null)} onFocus={() => choose(city.id)} onClick={() => choose(city.id)}>
+                      {city.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
       </div>
       <div className="iho-presence__map">
         <div className="iho-presence__canvas">

@@ -602,4 +602,71 @@ begin
 end $$;
 reset role;
 
+-- A forced global page selects itself and blocks a country's own copy.
+insert into public.site_pages (page_key, force_global) values ('group', false)
+on conflict (page_key) do update set force_global = false;
+insert into public.country_page_choices (country_code, page_key, uses_global) values ('mx', 'group', false)
+on conflict (country_code, page_key) do update set uses_global = false;
+update public.site_pages set force_global = true where page_key = 'group';
+do $$
+begin
+  if (select uses_global from public.country_page_choices where country_code = 'mx' and page_key = 'group') is distinct from true then
+    raise exception 'force_global: turning it on should select the global page';
+  end if;
+end $$;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+do $$
+begin
+  begin
+    insert into public.country_page_choices (country_code, page_key, uses_global) values ('mx', 'group', false)
+    on conflict (country_code, page_key) do update set uses_global = false;
+    raise exception 'mx_admin: must not leave a forced page';
+  exception when insufficient_privilege then null;
+  end;
+  if (select uses_global from public.country_page_choices where country_code = 'mx' and page_key = 'group') is distinct from true then
+    raise exception 'mx_admin: a forced page stays global';
+  end if;
+end $$;
+reset role;
+
+-- Grupo IHO team rows: a country admin places only that country's members.
+insert into public.team_members (id, country_code, full_name, role_es, slug) values
+  ('50000000-0000-4000-8000-000000000001', 'mx', 'Ana MX', 'Directora', 'ana-mx-test'),
+  ('50000000-0000-4000-8000-000000000002', 'pa', 'Luis PA', 'Director', 'luis-pa-test');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+do $$
+begin
+  insert into public.group_team_members (country_code, team_member_id, row_number, sort)
+    values ('mx', '50000000-0000-4000-8000-000000000001', 1, 0);
+  if not exists (
+    select 1 from public.group_team_members
+    where country_code = 'mx' and team_member_id = '50000000-0000-4000-8000-000000000001'
+  ) then
+    raise exception 'mx_admin: should place an mx member on the group page';
+  end if;
+  begin
+    insert into public.group_team_members (country_code, team_member_id, row_number, sort)
+      values ('pa', '50000000-0000-4000-8000-000000000002', 1, 0);
+    raise exception 'mx_admin: must not place the pa group team';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.group_team_members (country_code, team_member_id, row_number, sort)
+      values (null, '50000000-0000-4000-8000-000000000001', 1, 0);
+    raise exception 'mx_admin: must not place the global group team';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.group_team_members (country_code, team_member_id, row_number, sort)
+      values ('mx', '50000000-0000-4000-8000-000000000002', 2, 0);
+    raise exception 'mx_admin: must not place a pa member on the mx page';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 rollback;

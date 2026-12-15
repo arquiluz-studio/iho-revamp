@@ -1,7 +1,7 @@
 import 'server-only'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { ADMIN_MEDIA_SELECT, toAdminMedia, type AdminMedia } from './media'
-import type { Option, ReferenceSource, ResourceConfig } from './resources'
+import type { Column, Option, ReferenceSource, ResourceConfig } from './resources'
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 type AnyRow = Record<string, unknown>
@@ -21,6 +21,30 @@ export async function listRecords(config: ResourceConfig, countryCode: string | 
   for (const { column, ascending } of config.order) query = query.order(column, { ascending })
   const { data } = await query.limit(1000)
   return (data ?? []) as AnyRow[]
+}
+
+/** One Sí/No column per solution, filled from the member's checklist. */
+export async function withSolutionColumns(columns: Column[], rows: AnyRow[]): Promise<{ columns: Column[]; rows: AnyRow[] }> {
+  const supabase = await createSupabaseServerClient()
+  const { data: lines, error } = await supabase.from('business_lines').select('id, name_es').order('sort')
+  if (error) throw new Error(error.message)
+  const ids = rows.map(row => String(row.id))
+  const { data: links, error: linkError } = ids.length
+    ? await supabase.from('team_member_business_lines').select('team_member_id, business_line_id').in('team_member_id', ids)
+    : { data: [], error: null }
+  if (linkError) throw new Error(linkError.message)
+  const marked = new Set((links ?? []).map(link => `${link.team_member_id}:${link.business_line_id}`))
+  const solutionColumns: Column[] = (lines ?? []).map(line => ({ key: `solution:${line.id}`, label: line.name_es, format: 'boolean' }))
+  const at = columns.findIndex(column => column.key === 'is_published')
+  const index = at === -1 ? columns.length : at
+  return {
+    columns: [...columns.slice(0, index), ...solutionColumns, ...columns.slice(index)],
+    rows: rows.map(row => {
+      const next = { ...row }
+      for (const line of lines ?? []) next[`solution:${line.id}`] = marked.has(`${row.id}:${line.id}`)
+      return next
+    }),
+  }
 }
 
 export async function loadRecord(

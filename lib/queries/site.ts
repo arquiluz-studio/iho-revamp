@@ -140,11 +140,35 @@ export function getSocialChannels(code: string) {
   })
 }
 
+/** Members placed on a Grupo IHO page, top row first and left to right within a row. */
+export function getGroupTeam(scope: string) {
+  const tags =
+    scope === 'global'
+      ? [cacheTags.site, ...COUNTRY_CODES.map(code => cacheTags.country(code, 'team'))]
+      : [cacheTags.country(scope, 'team')]
+  return cachedQuery(['group-team', scope], tags, async ({ db, draft }) => {
+    let query = db
+      .from('group_team_members')
+      .select(
+        `row_number, sort, member:team_members!group_team_members_team_member_id_fkey(full_name, role_es, role_en, photo_position, linkedin_url, is_published, photo:${media('team_members_photo_media_id_fkey')})` as const,
+      )
+      .order('row_number')
+      .order('sort')
+    query = scope === 'global' ? query.is('country_code', null) : query.eq('country_code', scope)
+    const rows = must(await query, 'group_team_members')
+    return rows.flatMap(row => {
+      const member = Array.isArray(row.member) ? row.member[0] : row.member
+      if (!member || (!draft && !member.is_published)) return []
+      return [{ row: row.row_number, ...member, photo: member.photo }]
+    })
+  })
+}
+
 export function getTeam(code: string) {
-  return cachedQuery(['team', code], [cacheTags.country(code, 'team')], async ({ db, draft }) => {
+  return cachedQuery(['team', code, 'solution-lines'], [cacheTags.country(code, 'team')], async ({ db, draft }) => {
     let query = db
       .from('team_members')
-      .select(`id, slug, full_name, role_es, role_en, bio_es, bio_en, email, phone, photo_position, linkedin_url, sort, photo:${media('team_members_photo_media_id_fkey')}` as const)
+      .select(`id, slug, full_name, role_es, role_en, bio_es, bio_en, email, phone, photo_position, linkedin_url, sort, lines:team_member_business_lines(business_line_id), photo:${media('team_members_photo_media_id_fkey')}` as const)
       .eq('country_code', code)
     if (!draft) query = query.eq('is_published', true)
     return must(await query.order('sort'), 'team_members')

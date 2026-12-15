@@ -7,7 +7,7 @@ import { newsBodyMediaIds, parseNewsBody } from '@/lib/content/news-body'
 import { parseSolutionPage, solutionPageMediaIds } from '@/lib/content/solution-page'
 import { parseSpacePage, spacePageMediaIds } from '@/lib/content/space-page'
 import { contentPage } from '@/lib/content/static-pages'
-import { listRecords, loadMedia, loadOptions, loadRecord, mediaIdsOf } from '@/lib/admin/data'
+import { listRecords, loadMedia, loadOptions, loadRecord, mediaIdsOf, withSolutionColumns } from '@/lib/admin/data'
 import { toFormValues } from '@/lib/admin/form-schema'
 import { ADMIN_MEDIA_SELECT, toAdminMedia } from '@/lib/admin/media'
 import { previewUrl, publicUrl } from '@/lib/admin/public-url'
@@ -89,7 +89,8 @@ export async function ResourceListPage({
 
   const hasCalendar = resource === 'events' && session.activeCountry
   const view = hasCalendar && searchParams.view === 'calendar' ? 'calendar' : 'list'
-  const rows = view === 'list' ? await listRecords(config, countryCode) : []
+  const listed = view === 'list' ? await listRecords(config, countryCode) : []
+  const table = resource === 'team' ? await withSolutionColumns(config.columns, listed) : { columns: config.columns, rows: listed }
   const socialPicks = resource === 'socials' && countryCode ? await socialPicksForCountry(countryCode) : null
   const scopeLabel = config.scope === 'country' ? session.activeCountry?.name_es : 'Global'
   return (
@@ -112,7 +113,7 @@ export async function ResourceListPage({
       {view === 'calendar' && session.activeCountry ? (
         <EventsCalendar country={session.activeCountry} params={searchParams} basePath={basePath} />
       ) : (
-        <DataTable columns={config.columns} rows={rows} rowKey={config.pk} hrefBase={basePath} timeZone={timezone} />
+        <DataTable columns={table.columns} rows={table.rows} rowKey={config.pk} hrefBase={basePath} timeZone={timezone} />
       )}
     </>
   )

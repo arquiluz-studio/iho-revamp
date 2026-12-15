@@ -1104,6 +1104,36 @@ export type Database = {
           },
         ]
       }
+      event_sectors: {
+        Row: {
+          event_id: string
+          sector_id: string
+        }
+        Insert: {
+          event_id: string
+          sector_id: string
+        }
+        Update: {
+          event_id?: string
+          sector_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_sectors_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_sectors_sector_id_fkey"
+            columns: ["sector_id"]
+            isOneToOne: false
+            referencedRelation: "sectors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           about_title_en: string | null
@@ -1220,6 +1250,51 @@ export type Database = {
             columns: ["cover_media_id"]
             isOneToOne: false
             referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_team_members: {
+        Row: {
+          country_code: string | null
+          created_at: string
+          id: string
+          row_number: number
+          sort: number
+          team_member_id: string
+          updated_at: string
+        }
+        Insert: {
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          row_number: number
+          sort?: number
+          team_member_id: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          row_number?: number
+          sort?: number
+          team_member_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_team_members_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "group_team_members_team_member_id_fkey"
+            columns: ["team_member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
             referencedColumns: ["id"]
           },
         ]
@@ -2098,6 +2173,7 @@ export type Database = {
         Row: {
           contact_image_media_id: string | null
           created_at: string
+          force_global: boolean
           hero_ctas: Json
           hero_enabled: boolean
           hero_extra_en: string | null
@@ -2123,6 +2199,7 @@ export type Database = {
         Insert: {
           contact_image_media_id?: string | null
           created_at?: string
+          force_global?: boolean
           hero_ctas?: Json
           hero_enabled?: boolean
           hero_extra_en?: string | null
@@ -2148,6 +2225,7 @@ export type Database = {
         Update: {
           contact_image_media_id?: string | null
           created_at?: string
+          force_global?: boolean
           hero_ctas?: Json
           hero_enabled?: boolean
           hero_extra_en?: string | null
@@ -2386,6 +2464,36 @@ export type Database = {
             columns: ["sector_id"]
             isOneToOne: false
             referencedRelation: "sectors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_member_business_lines: {
+        Row: {
+          business_line_id: string
+          team_member_id: string
+        }
+        Insert: {
+          business_line_id: string
+          team_member_id: string
+        }
+        Update: {
+          business_line_id?: string
+          team_member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_member_business_lines_business_line_id_fkey"
+            columns: ["business_line_id"]
+            isOneToOne: false
+            referencedRelation: "business_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_member_business_lines_team_member_id_fkey"
+            columns: ["team_member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
             referencedColumns: ["id"]
           },
         ]

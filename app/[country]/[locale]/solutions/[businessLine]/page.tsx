@@ -10,12 +10,12 @@ import { buildSolutionFollow } from '@/lib/content/solution-social'
 import { copyText, parseSolutionPage, solutionPageMediaIds, type Copy, type SolutionPageContent } from '@/lib/content/solution-page'
 import { legacyMedia } from '@/lib/content/legacy-media'
 import { localeHrefs, sitePaths } from '@/lib/content/paths'
-import { imageOf, imageOrNull, toBrandVM } from '@/lib/content/site'
+import { imageOf, imageOrNull, toBrandVM, toTeamMemberVM } from '@/lib/content/site'
 import { toImageVM, type MediaRef } from '@/lib/media'
 import { localSlug, paragraphs, pickBySlug, t } from '@/lib/i18n-fields'
 import { getCountryBrands } from '@/lib/queries/brands'
 import { getProjects } from '@/lib/queries/projects'
-import { getBusinessLines, getSectors, getSolutionAccount, getSolutionMedia, getSolutionSpaceFits } from '@/lib/queries/site'
+import { getBusinessLines, getSectors, getSolutionAccount, getSolutionMedia, getSolutionSpaceFits, getTeam } from '@/lib/queries/site'
 import { buildAlternates } from '@/lib/seo'
 import { resolveSiteParams, siteStaticParams, type SiteParams } from '@/lib/site-params'
 
@@ -51,12 +51,13 @@ export default async function SolutionPage({ params }: { params: Promise<Params>
   const name = t(line, 'name', locale)
   if (line.slug === 'architectural' || line.slug === 'mobiliario' || line.slug === 'lighting') {
     const content = parseSolutionPage(line.page_content)
-    const [media, projects, countryBrands, sectors, account] = await Promise.all([
+    const [media, projects, countryBrands, sectors, account, members] = await Promise.all([
       getSolutionMedia(solutionPageMediaIds(content)),
       getProjects(country, { businessLine: line.slug }),
       getCountryBrands(country),
       getSectors(),
       getSolutionAccount(country, line.id),
+      getTeam(country),
     ])
     const images = new Map(media.map(item => [item.id, item]))
     const currentHref = paths.solution(localSlug(line, locale))
@@ -99,6 +100,7 @@ export default async function SolutionPage({ params }: { params: Promise<Params>
             featuredBrands,
             featured,
             buildSolutionFollow(line.slug, locale, content, account),
+            members.filter(member => member.lines.some(link => link.business_line_id === line.id)).map(member => toTeamMemberVM(member, locale)),
           )}
         />
       </PageShell>
@@ -182,6 +184,7 @@ function architecturalStory(
   brands: NonNullable<ArchitecturalStory['brands']>['items'],
   projects: ArchitecturalStory['gallery']['items'],
   social: ArchitecturalStory['social'],
+  team: ArchitecturalStory['team'],
 ): ArchitecturalStory {
   const text = (copy: Copy) => copyText(copy, locale).trim()
   const body = (copy: Copy) => paragraphs(text(copy))
@@ -243,6 +246,7 @@ function architecturalStory(
     brands: brands.length ? { eyebrow: brandsEyebrow, items: brands } : null,
     gallery: { eyebrow: galleryEyebrow, items: projects },
     social,
+    team,
     close: closeEyebrow || closeTitle || closeBody.length || closeCta ? { eyebrow: closeEyebrow, title: closeTitle, body: closeBody, cta: closeCta } : null,
   }
 }

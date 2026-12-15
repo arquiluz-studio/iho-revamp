@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { GlobalHeroPreview } from '@/components/admin/GlobalHeroPreview'
+import { GroupTeamPanel } from '@/components/admin/GroupTeamPanel'
 import { PageSourceSwitch } from '@/components/admin/PageSourceSwitch'
 import { ResourceEditPage } from '@/components/admin/resource-pages'
 import { RESOURCES } from '@/lib/admin/resources'
@@ -24,24 +25,26 @@ export default async function ContentPageEditor({ params, searchParams }: Props)
   if (!country || !hasRole(session, country.code, 'admin')) notFound()
 
   const supabase = await createSupabaseServerClient()
-  const { data: choice } = await supabase
-    .from('country_page_choices')
-    .select('uses_global')
-    .eq('country_code', country.code)
-    .eq('page_key', page)
-    .maybeSingle()
-  const usesGlobal = choice?.uses_global !== false
-  const viewingGlobal = fuente === 'pais' ? false : fuente === 'global' ? true : usesGlobal
+  const [{ data: choice }, { data: site }] = await Promise.all([
+    supabase.from('country_page_choices').select('uses_global').eq('country_code', country.code).eq('page_key', page).maybeSingle(),
+    supabase.from('site_pages').select('force_global').eq('page_key', page).maybeSingle(),
+  ])
+  const forced = site?.force_global === true
+  const usesGlobal = forced || choice?.uses_global !== false
+  const viewingGlobal = forced || (fuente === 'pais' ? false : fuente === 'global' ? true : usesGlobal)
 
   return (
     <>
-      <PageSourceSwitch countryCode={country.code} pageKey={page} usesGlobal={usesGlobal} viewingGlobal={viewingGlobal} />
+      <PageSourceSwitch countryCode={country.code} pageKey={page} usesGlobal={usesGlobal} viewingGlobal={viewingGlobal} locked={forced} />
       {viewingGlobal ? (
         <GlobalHeroPreview pageKey={page} />
       ) : page === 'home' ? (
         <ResourceEditPage resource="home" config={RESOURCES.home} id={country.code} basePath="/admin/content" />
       ) : isCountryPageKey(page) ? (
-        <ResourceEditPage resource="pages" config={RESOURCES.pages} id={page} basePath="/admin/content" />
+        <>
+          <ResourceEditPage resource="pages" config={RESOURCES.pages} id={page} basePath="/admin/content" />
+          {page === 'group' && <GroupTeamPanel scope={country.code} />}
+        </>
       ) : null}
     </>
   )
